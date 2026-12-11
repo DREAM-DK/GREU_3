@@ -14,6 +14,7 @@ const input_output_data_dir = isdir(energy_split_data_dir) ? energy_split_data_d
 const energy_split_products = Dict(
   :B => [:B_P09, :B_P12, :B_P13, :B_PX],
   :C19 => [:C19_P11, :C19_P14, :C19_P15, :C19_P17, :C19_P18, :C19_P19, :C19_P20, :C19_P21, :C19_P24, :C19_PX],
+  :D => [:D_P10, :D_P13, :D_P25, :D_P26, :D_P27, :D_PX],
 )
 const energy_split_parent = Dict(q => p for (p, qs) in energy_split_products for q in qs)
 const industry_resolution_dir = joinpath(@__DIR__, "..", "..", "Data", "industry_resolution")
