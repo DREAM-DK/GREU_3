@@ -5,7 +5,7 @@ module EnergyTechnologySettings
 # ============================================================================
 # Source data
 # ============================================================================
-const energy_technology_data_dir = joinpath(@__DIR__, "..", "data", "energy_technology")
+const energy_technology_data_dir = joinpath(@__DIR__, "..", "..", "Data", "energy_technology")
 
 # Service users to include, as source industry code and purpose.
 const included_service_users = [("10120", "process_normal")]
@@ -37,12 +37,12 @@ const linked_industry = Dict(:i10120 => :iC10_12)
 
 # CGE product of each energy. Energy without a product keeps its source price.
 const linked_product = Dict(
-  :electricity => :D,
-  :natural_gas_incl_biongas => :D,
-  :biogas => :D,
-  :coal_and_coke => :B,
-  :diesel_for_transport => :C19,
-  :other_oil_products => :C19,
+  :electricity => :D_P26,
+  :natural_gas_incl_biongas => :D_P13,
+  :biogas => :D_P25,
+  :coal_and_coke => :B_P09,
+  :diesel_for_transport => :C19_P17,
+  :other_oil_products => :C19_P19,
 )
 
 # CGE capital type of the machinery in the energy technologies.

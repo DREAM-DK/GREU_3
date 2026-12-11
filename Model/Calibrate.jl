@@ -2,7 +2,6 @@
 # The static result supplies start values for the dynamic solve.
 using Revise
 using SquareModels
-include("Functions/sqm_patch.jl")
 include("Functions/Helper.jl")
 include("Reports/BaselineReport.jl")
 import GREU:

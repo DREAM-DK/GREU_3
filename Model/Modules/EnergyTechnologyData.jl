@@ -3,7 +3,7 @@
 # Keep energy technology equations in EnergyTechnology.jl.
 include(joinpath(@__DIR__, "..", "Settings.jl"))
 include("EnergyTechnologySettings.jl")
-include(joinpath(@__DIR__, "..", "DataUtils.jl"))
+include(joinpath(@__DIR__, "..", "Functions", "DataUtils.jl"))
 
 module EnergyTechnologyData
 
@@ -277,3 +277,7 @@ function refresh_energy_technology_data!(dir = energy_technology_data_dir)
 end
 
 end # module
+
+if abspath(PROGRAM_FILE) == abspath(@__FILE__)
+  EnergyTechnologyData.refresh_energy_technology_data!()
+end

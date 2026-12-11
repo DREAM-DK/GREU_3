@@ -62,7 +62,8 @@ const green_transition_modules = [
   # :EnergyBalance,
   # :Emissions,
   :EnergyMarkets,
-  # :EnergyTechnology
+  :EnergyTechnology,
+  :EnergyTechnologyLink,
 ]
 
 
@@ -72,7 +73,6 @@ const loaded_modules = [
   macro_core_modules...,
   macro_rigidity_modules...,
   green_transition_modules...,
-  # :EnergyTechnology
 ]
 
 # Model modules also add equations to the base model and calibration.

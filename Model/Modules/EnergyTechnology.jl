@@ -5,7 +5,6 @@ include(joinpath(@__DIR__, "EnergyTechnologySettings.jl"))
 module EnergyTechnology
 
 using SquareModels
-import JuMP
 import ..DataUtils: fill_cells!, read_cells
 import ..GrowthInflationAdjustment: GrowthAdjusted, InflationAdjusted
 import ..model
@@ -45,6 +44,7 @@ const energy = sort!(unique(e for (_,e,_) in energy_es_e_d))
 technologies(es, d) = [l for l in technology if (l,es,d) in tech_l_es_d]
 inputs(l, es, d) = [e for e in energy if (l,es,e,d) in input_l_es_e_d]
 users_of(es, e, d) = [l for l in technologies(es, d) if (l,es,e,d) in input_l_es_e_d]
+energies(es, d) = [e for e in energy if (es,e,d) in energy_es_e_d]
 
 # ============================================================================
 # Variables
@@ -83,7 +83,6 @@ end
   rTDiscount_l_es_d[l=technology, es=service, d=user; (l,es,d) in tech_l_es_d], "Discount rate in the levelized cost."
   rTSmooth, "Standard deviation of unit cost inside a technology, as a share of unit cost."
 end
-
 
 # ============================================================================
 # Assign data
@@ -133,61 +132,68 @@ const uTKFloor = 1e-3
 # Supply rises with the marginal price, so the price where supply meets demand is unique.
 const bisection_steps = 60
 
-function set_starting_values!(start_values)
-  value(var) = something(start_values[var], 1.0)
-  for year in t, (es, d) in service_es_d
-    isnothing(start_values[qES_es_d[es,d,year]]) && continue
-    techs, pTK, qES = technologies(es, d), value(pTK_d[d,year]), value(qES_es_d[es,d,year])
-    potential = Dict(l => value(rTPotential_l_es_d[l,es,d,year]) for l in techs)
-    for e in energy
-      (es,e,d) in energy_es_e_d || continue
-      # Keep a marginal price that is already given (the link moves the base-year price data there).
-      isnothing(start_values[pEMarg_es_e_d[es,e,d,year]]) &&
-        (start_values[pEMarg_es_e_d[es,e,d,year]] = value(pEBase_es_e_d[es,e,d,year]) + value(tqE_es_e_d[es,e,d,year]))
-    end
-    energy_cost = Dict(
-      l => sum(value(uTE_l_es_e_d[l,es,e,d,year]) * value(pEMarg_es_e_d[es,e,d,year]) for e in inputs(l, es, d))
-      for l in techs
-    )
-    μ = Dict(
-      l => value(uTI_l_es_d[l,es,d,year]) / annuity(value(rTDiscount_l_es_d[l,es,d]), life[(l,es,d)]) + value(uTC_l_es_d[l,es,d,year])
-      for l in techs
-    )
-    σ = Dict(
-      l => something(start_values[uTKSpread_l_es_d[l,es,d,year]], value(rTSmooth) * (energy_cost[l] / (μ[l] * pTK) + 1))
-      for l in techs
-    )
-    marginal_capital(l, price) = smooth_max(uTKFloor, (price - energy_cost[l]) / pTK)
-    share(l, price) = potential[l] * share_below(marginal_capital(l, price), μ[l], σ[l])
-    supply(price) = sum(share(l, price) for l in techs)
+"""Set a starting value only where the data and other modules leave it empty."""
+set_missing!(f, start_values, var) = isnothing(start_values[var]) && (start_values[var] = f())
 
-    low, high = minimum(values(energy_cost)), maximum(energy_cost[l] + μ[l] * exp(5 * σ[l]) * pTK for l in techs)
-    @assert supply(high) > 1 "Technology potentials for $es in $d must cover demand in $year"
-    for _ in 1:bisection_steps
-      middle = (low + high) / 2
-      supply(middle) > 1 ? (high = middle) : (low = middle)
-    end
-    price = (low + high) / 2
-
-    start_values[pESMarg_es_d[es,d,year]] = price
-    for l in techs
-      start_values[uTKExp_l_es_d[l,es,d,year]] = μ[l]
-      start_values[uTKSpread_l_es_d[l,es,d,year]] = σ[l]
-      start_values[uTKMarg_l_es_d[l,es,d,year]] = marginal_capital(l, price)
-      start_values[rT_l_es_d[l,es,d,year]] = share(l, price)
-    end
-    for e in energy
-      (es,e,d) in energy_es_e_d || continue
-      start_values[qESE_es_e_d[es,e,d,year]] =
-        qES * sum(share(l, price) * value(uTE_l_es_e_d[l,es,e,d,year]) for l in users_of(es, e, d))
-    end
-    start_values[qESK_es_d[es,d,year]] =
-      qES * sum(potential[l] * mean_below(marginal_capital(l, price), μ[l], σ[l]) for l in techs)
-    start_values[vESK_es_d[es,d,year]] = value(qESK_es_d[es,d,year]) * pTK
-    start_values[vES_es_d[es,d,year]] = value(vESK_es_d[es,d,year]) +
-      sum(value(qESE_es_e_d[es,e,d,year]) * value(pEMarg_es_e_d[es,e,d,year]) for e in energy if (es,e,d) in energy_es_e_d)
-    start_values[pES_es_d[es,d,year]] = value(vES_es_d[es,d,year]) / qES
+"""Price where an increasing supply reaches one, by bisection between low and high."""
+function clearing_price(supply, low, high)
+  for _ in 1:bisection_steps
+    middle = (low + high) / 2
+    supply(middle) > 1 ? (high = middle) : (low = middle)
   end
+  return (low + high) / 2
+end
+
+"""Starting values of one energy service in one year: the marginal price where supply meets
+demand, and the shares, energy, capital and costs at that price."""
+function set_service_starting_values!(start_values, es, d, year)
+  value(var) = something(start_values[var])
+  techs, pTK, qES = technologies(es, d), value(pTK_d[d,year]), value(qES_es_d[es,d,year])
+  pE = Dict(e => value(pEMarg_es_e_d[es,e,d,year]) for e in energies(es, d))
+  potential = Dict(l => value(rTPotential_l_es_d[l,es,d,year]) for l in techs)
+  energy_cost = Dict(l => sum(value(uTE_l_es_e_d[l,es,e,d,year]) * pE[e] for e in inputs(l, es, d)) for l in techs)
+  μ = Dict(
+    l => value(uTI_l_es_d[l,es,d,year]) / annuity(value(rTDiscount_l_es_d[l,es,d]), life[(l,es,d)]) + value(uTC_l_es_d[l,es,d,year])
+    for l in techs
+  )
+  σ = Dict(
+    l => something(start_values[uTKSpread_l_es_d[l,es,d,year]], value(rTSmooth) * (energy_cost[l] / (μ[l] * pTK) + 1))
+    for l in techs
+  )
+  marginal_capital(l, price) = smooth_max(uTKFloor, (price - energy_cost[l]) / pTK)
+  share(l, price) = potential[l] * share_below(marginal_capital(l, price), μ[l], σ[l])
+  supply(price) = sum(share(l, price) for l in techs)
+
+  high = maximum(energy_cost[l] + μ[l] * exp(5 * σ[l]) * pTK for l in techs)
+  @assert supply(high) > 1 "Technology potentials for $es in $d must cover demand in $year"
+  price = clearing_price(supply, minimum(values(energy_cost)), high)
+
+  start_values[pESMarg_es_d[es,d,year]] = price
+  for l in techs
+    start_values[uTKExp_l_es_d[l,es,d,year]] = μ[l]
+    start_values[uTKSpread_l_es_d[l,es,d,year]] = σ[l]
+    start_values[uTKMarg_l_es_d[l,es,d,year]] = marginal_capital(l, price)
+    start_values[rT_l_es_d[l,es,d,year]] = share(l, price)
+  end
+  qESE = Dict(e => qES * sum(share(l, price) * value(uTE_l_es_e_d[l,es,e,d,year]) for l in users_of(es, e, d)) for e in energies(es, d))
+  foreach(e -> start_values[qESE_es_e_d[es,e,d,year]] = qESE[e], energies(es, d))
+  qESK = qES * sum(potential[l] * mean_below(marginal_capital(l, price), μ[l], σ[l]) for l in techs)
+  vES = qESK * pTK + sum(qESE[e] * pE[e] for e in energies(es, d))
+  start_values[qESK_es_d[es,d,year]] = qESK
+  start_values[vESK_es_d[es,d,year]] = qESK * pTK
+  start_values[vES_es_d[es,d,year]] = vES
+  start_values[pES_es_d[es,d,year]] = vES / qES
+  return nothing
+end
+
+function set_starting_values!(start_values)
+  # The marginal energy price starts at price plus tax. The link may already give it in the base year.
+  for (es,e,d,year) in keys(pEBase_data)
+    set_missing!(start_values, pEMarg_es_e_d[es,e,d,year]) do
+      start_values[pEBase_es_e_d[es,e,d,year]] + start_values[tqE_es_e_d[es,e,d,year]]
+    end
+  end
+  foreach(((es,d,year),) -> set_service_starting_values!(start_values, es, d, year), keys(qES_data))
   return nothing
 end
 
@@ -204,7 +210,7 @@ function define_equations()
   )
 
   return @block model begin
-    # The marginal energy price is the base price plus tax. A full link to the CGE model replaces this equation.
+    # The marginal energy price is the base price plus tax. The link to the CGE model sets both parts.
     pEMarg_es_e_d[es=service, e=energy, d=user, t=t1:T; (es,e,d) in energy_es_e_d],
     pEMarg_es_e_d[es,e,d,t] == pEBase_es_e_d[es,e,d,t] + tqE_es_e_d[es,e,d,t]
 
@@ -244,7 +250,7 @@ function define_equations()
     vESK_es_d[es=service, d=user, t=t1:T; (es,d) in service_es_d], vESK_es_d[es,d,t] == qESK_es_d[es,d,t] * pTK_d[d,t]
 
     vES_es_d[es=service, d=user, t=t1:T; (es,d) in service_es_d],
-    vES_es_d[es,d,t] == ∑(qESE_es_e_d[es,e,d,t] * pEMarg_es_e_d[es,e,d,t] for e in energy if (es,e,d) in energy_es_e_d) + vESK_es_d[es,d,t]
+    vES_es_d[es,d,t] == ∑(qESE_es_e_d[es,e,d,t] * pEMarg_es_e_d[es,e,d,t] for e in energies(es, d)) + vESK_es_d[es,d,t]
 
     pES_es_d[es=service, d=user, t=t1:T; (es,d) in service_es_d], pES_es_d[es,d,t] * qES_es_d[es,d,t] == vES_es_d[es,d,t]
   end

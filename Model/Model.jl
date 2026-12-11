@@ -9,6 +9,7 @@ include("Functions/GrowthInflationAdjustment.jl")
 include("Functions/Tags.jl")
 include("Functions/DataUtils.jl")
 include("Functions/Logging.jl")
+include("Functions/sqm_patch.jl")
 
 import .Log: @log_time, @log_errors
 
