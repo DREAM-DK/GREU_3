@@ -45,7 +45,7 @@ const capital_type = sort(unique(values(flow_asset_to_capital_type)))
 const labor_type = [:labor]
 const intermediate_type = [:energy, :materials]
 const product_to_intermediate_type = Dict(
-  p => (product_members[p] ⊆ ("B", "C19", "D") ? :energy : :materials) for p in product
+  p => (p != :B_PX && product_members[p] ⊆ ("B", "C19", "D") ? :energy : :materials) for p in product
 )
 
 const full_nesting = Dict(

@@ -4,8 +4,8 @@
 # Imports get one table per product: supply from the single seller import, then use split on buyers.
 # Value in mio EUR in the calibration year, not PJ. Read the cells only. Do not solve or change them.
 
-include(joinpath(@__DIR__, "..", "DataUtils.jl"))
-include(joinpath(@__DIR__, "..", "modules", "InputOutputSettings.jl"))
+include(joinpath(@__DIR__, "..", "Functions", "DataUtils.jl"))
+include(joinpath(@__DIR__, "..", "Modules", "InputOutputSettings.jl"))
 isdefined(@__MODULE__, :Settings) || include(joinpath(@__DIR__, "..", "Settings.jl"))
 
 using CSV
@@ -14,15 +14,15 @@ using DREAMMakieTheme: report_section, report_table, write_html_report
 using Printf: @sprintf
 
 import .DataUtils: read_cells
-import .InputOutputSettings: cell_tolerance, final_uses, industry_label, input_output_data_dir, source_industry
+import .InputOutputSettings: cell_tolerance, final_uses, industry_label, eurostat_input_output_data_dir, source_industry
 import .Settings: calibration_year
 
 # ============================================================================
 # Cells
 # ============================================================================
 const energy_prices_data_dir = joinpath(@__DIR__, "..", "..", "Data", "energy_prices")
-const qY_p_i = read_cells(joinpath(input_output_data_dir, "input_output_supply.csv"), "qY_p_i")
-const qPurchaserUse_p_u_o = read_cells(joinpath(input_output_data_dir, "input_output_purchaser_use.csv"), "qPurchaserUse_p_u_o")
+const qY_p_i = read_cells(joinpath(eurostat_input_output_data_dir, "input_output_supply.csv"), "qY_p_i")
+const qPurchaserUse_p_u_o = read_cells(joinpath(eurostat_input_output_data_dir, "input_output_purchaser_use.csv"), "qPurchaserUse_p_u_o")
 const energy_key = CSV.read(joinpath(energy_prices_data_dir, "energy_key.csv"), DataFrame)
 const energy_money = CSV.read(joinpath(energy_prices_data_dir, "energy_money.csv"), DataFrame)
 const energy_money_rest = CSV.read(joinpath(energy_prices_data_dir, "energy_money_rest.csv"), DataFrame)

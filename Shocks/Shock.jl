@@ -2,7 +2,7 @@
 # To create another experiment, copy this file and change the marked settings
 # and shock definition below.
 using SquareModels
-import GREU: Settings, Time, loaded_module_by_name, base_model, Exports, Labor, InputOutput
+import GREU: Settings, Time, loaded_module_by_name, base_model, Exports, Labor, InputOutput, Taxes
 import GREU.Labor: labor_l_i, nL_l_i
 import GREU.Time: T
 import GREU.Log: @log_time
@@ -23,13 +23,14 @@ baseline = load(joinpath(@__DIR__, "..", "Output", "baseline.parquet"), block.mo
 # Shock definition
 # ==============================================================================
 scenario = copy(baseline)
-scenario[InputOutput.pSupply_p_o[:C19,:import,t1:T]] .*= 1.3
+coal_tax = [Taxes.tProduct_p_u_o[k...] for k in GREU.DataUtils.index_tuple.(keys(Taxes.tProduct_p_u_o)) if k[1] == :B_P09 && k[4] >= t1]
+scenario[coal_tax] .+= 0.3
 @log_time solve!(block, scenario; start_values=baseline, run_test_constraints=false)
 
 # Report settings
-report_file = "C19_import_report.html"
-tables_file = "C19_import_tables.html"
-shock_title = "C19 import price +30%"
+report_file = "B_P09_tax_report.html"
+tables_file = "B_P09_tax_tables.html"
+shock_title = "Coal tax +0.3 per unit"
 extra_figures = [options -> "Labour productivity" => @plot(Labor.qL2nL; options...)]
 
 # ==============================================================================

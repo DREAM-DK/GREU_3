@@ -6,7 +6,13 @@ module InputOutputSettings
 using CSV
 using DataFrames
 
-const input_output_data_dir = joinpath(@__DIR__, "..", "..", "Data", "input_output")
+const eurostat_input_output_data_dir = joinpath(@__DIR__, "..", "..", "Data", "input_output")
+# Input-output data with split energy products. The model reads them when they exist.
+const energy_split_data_dir = joinpath(@__DIR__, "..", "..", "Data", "input_output_energy_split")
+const input_output_data_dir = isdir(energy_split_data_dir) ? energy_split_data_dir : eurostat_input_output_data_dir
+# Energy products that replace their parent product. _PX holds the rest of the parent.
+const energy_split_products = Dict(:B => [:B_P09, :B_P12, :B_P13, :B_PX])
+const energy_split_parent = Dict(q => p for (p, qs) in energy_split_products for q in qs)
 const industry_resolution_dir = joinpath(@__DIR__, "..", "..", "Data", "industry_resolution")
 const industry_resolution_file = joinpath(industry_resolution_dir, "industry_resolution.csv")
 const industry_coverage_file = joinpath(industry_resolution_dir, "industry_resolution_coverage.csv")
@@ -149,9 +155,11 @@ function load_resolution()
 end
 
 const resolution = load_resolution()
-const product = [Symbol(string(x)) for x in resolution.product]
+const resolution_product = [Symbol(string(x)) for x in resolution.product]
+const product = input_output_data_dir == energy_split_data_dir ?
+  [q for p in resolution_product for q in get(energy_split_products, p, [p])] : resolution_product
 const source_industry = [Symbol(string(x)) for x in resolution.industry]
-@assert length(product) == length(source_industry) "Products and industries must use the same common resolution"
+@assert length(resolution_product) == length(source_industry) "Products and industries must use the same common resolution"
 @assert allunique(product) && allunique(source_industry) "Common industry/product labels must be unique"
 const industry_label = Dict(
   Symbol(string(row.industry)) => group_label(string(row.eurostat_group), split(string(row.members), ';'))
@@ -159,7 +167,9 @@ const industry_label = Dict(
 )
 
 # Member information is used for model assumptions that remain section based.
-const product_members = Dict(Symbol(string(row.product)) => split(string(row.members), ';') for row in eachrow(resolution))
+# A split energy product has the members of its parent.
+const resolution_members = Dict(Symbol(string(row.product)) => split(string(row.members), ';') for row in eachrow(resolution))
+const product_members = Dict(p => resolution_members[get(energy_split_parent, p, p)] for p in product)
 const industry_members = Dict(Symbol(string(row.industry)) => split(string(row.members), ';') for row in eachrow(resolution))
 member_section(code::AbstractString) = Symbol(first(code))
 const product_sections = Dict(p => Set(member_section.(members)) for (p, members) in product_members)
