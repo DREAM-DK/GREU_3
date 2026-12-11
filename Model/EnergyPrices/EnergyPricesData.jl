@@ -4,11 +4,11 @@
 # Convert electricity prices from EUR per kWh to EUR per GJ. Gas prices stay per
 # GJ of gross calorific value. The price tax component already includes VAT.
 
-include(joinpath(@__DIR__, "..", "..", "Settings.jl"))
-include(joinpath(@__DIR__, "..", "InputOutputSettings.jl"))
-include(joinpath(@__DIR__, "..", "EnergyBalanceSettings.jl"))
-include(joinpath(@__DIR__, "..", "EurostatClient.jl"))
-include(joinpath(@__DIR__, "..", "..", "DataUtils.jl"))
+include(joinpath(@__DIR__, "..", "Settings.jl"))
+include(joinpath(@__DIR__, "..", "Modules", "InputOutputSettings.jl"))
+include(joinpath(@__DIR__, "..", "Modules", "EnergyBalanceSettings.jl"))
+include(joinpath(@__DIR__, "..", "Modules", "EurostatClient.jl"))
+include(joinpath(@__DIR__, "..", "Functions", "DataUtils.jl"))
 
 module EnergyPricesData
 
@@ -27,7 +27,7 @@ import ..InputOutputSettings:
   source_mapping
 import ..EnergyBalanceSettings: canonical_activity_code, households, industry_source
 
-const energy_prices_data_dir = joinpath(@__DIR__, "..", "..", "data", "energy_prices")
+const energy_prices_data_dir = joinpath(@__DIR__, "..", "..", "Data", "energy_prices")
 const data_years = first_data_year:calibration_year
 const year_params = ["time" => string(y) for y in data_years]
 
