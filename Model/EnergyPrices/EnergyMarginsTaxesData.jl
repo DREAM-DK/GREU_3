@@ -3,9 +3,9 @@
 # (energy, CO2, SO2, NOx, PSO, VAT). The start is the key's rate per GJ times the buyer's PJ. GRAS then
 # meets each buyer's total and keeps the signs. No origin: the margin and tax tables have none.
 
-include(joinpath(@__DIR__, "..", "..", "Settings.jl"))
-include(joinpath(@__DIR__, "..", "..", "DataUtils.jl"))
-include(joinpath(@__DIR__, "..", "Balancing.jl"))
+include(joinpath(@__DIR__, "..", "Settings.jl"))
+include(joinpath(@__DIR__, "..", "Functions", "DataUtils.jl"))
+include(joinpath(@__DIR__, "..", "Functions", "Balancing.jl"))
 
 module EnergyMarginsTaxesData
 
@@ -15,7 +15,7 @@ import ..Settings: first_data_year, calibration_year
 import ..DataUtils: read_cells
 import ..Balancing
 
-const data_dir = joinpath(@__DIR__, "..", "..", "data")
+const data_dir = joinpath(@__DIR__, "..", "..", "Data")
 const energy_prices_data_dir = joinpath(data_dir, "energy_prices")
 const tolerance = 1e-9
 const gras_options = Balancing.OptimizeGRASOptions(tol = 1e-6)

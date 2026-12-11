@@ -23,10 +23,13 @@ import ..InputOutputSettings:
   eurostat_net_product_tax_dataset,
   eurostat_unit,
   final_use_rename,
-  input_output_data_dir,
+  eurostat_input_output_data_dir,
+  energy_split_data_dir,
+  energy_split_parent,
+  energy_split_products,
   source_industry,
   final_uses
-import ..DataUtils: long_format, sum_by
+import ..DataUtils: long_format, read_cells, sum_by
 
 const data_years = first_data_year:calibration_year
 const year_params = ["time" => string(y) for y in data_years]
@@ -441,7 +444,7 @@ function build_input_output_data()
   )
 end
 
-function write_input_output_data!(data, dir = input_output_data_dir)
+function write_input_output_data!(data, dir = eurostat_input_output_data_dir)
   mkpath(dir)
   purchaser_use_p_u = sum_by(data.purchaser_use, [:product, :use, :year])
   q_p_u = Dict((row.product, row.use, row.year) => row.value for row in eachrow(purchaser_use_p_u))
@@ -530,10 +533,114 @@ function write_input_output_data!(data, dir = input_output_data_dir)
   return nothing
 end
 
-function refresh_input_output_data!(dir = input_output_data_dir)
+function refresh_input_output_data!(dir = eurostat_input_output_data_dir)
   data = build_input_output_data()
   write_input_output_data!(data, dir)
   return data
 end
 
+# ============================================================================
+# Energy split
+# ============================================================================
+const energy_prices_data_dir = joinpath(@__DIR__, "..", "..", "Data", "energy_prices")
+# Parent of each product in the energy price files.
+const money_parent = Dict(:B05 => :B, :B06 => :B, :C19 => :C19, :D => :D)
+# Energy products that the data report for too few years. Their values stay in the rest (_PX).
+const energy_in_rest = Set([:C19_P16])
+# The Eurostat split of B rounds each part to 0.01 mio EUR, so a residual can be this far below zero.
+const rounding = 0.02
+const residual_product = Set(Symbol(p, "_PX") for p in keys(energy_split_products))
+
+"""Sum (key, value) pairs by a new key."""
+function sum_by_key(cells, key)
+  total = Dict{Tuple,Float64}()
+  for (k, v) in cells
+    total[key(k)] = get(total, key(k), 0.0) + v
+  end
+  return total
+end
+
+"""Rows of an energy price file for the parents in energy_split_products, with the split product in column q."""
+function energy_rows(file)
+  df = CSV.read(joinpath(energy_prices_data_dir, file), DataFrame)
+  df = df[[haskey(energy_split_products, money_parent[Symbol(p)]) for p in df.product], :]
+  df.q = [Symbol(money_parent[Symbol(p)], "_", e) for (p, e) in zip(df.product, df.energy)]
+  df = df[.!in.(df.q, Ref(energy_in_rest)), :]
+  @assert all(haskey.(Ref(energy_split_parent), df.q)) "energy_split_products lacks a product in $file"
+  transform!(df, intersect(names(df), ["who", "origin"]) .=> ByRow(Symbol); renamecols = false)
+  return df
+end
+
+"""Cells of energy rows, keyed by the given columns."""
+energy_cells(df, cols) = sum_by_key(zip(Tuple.(eachrow(df[!, cols])), df.value), identity)
+
+"""Replace each parent cell by its energy cells and a _PX cell with the rest. The product is the first index."""
+function split_parents(cells, energy)
+  parent_key(k) = (energy_split_parent[first(k)], Base.tail(k)...)
+  energy_total = sum_by_key(energy, parent_key)
+  parents = union(keys(energy_total), [k for k in keys(cells) if haskey(energy_split_products, first(k))])
+  rest = Dict((Symbol(first(k), "_PX"), Base.tail(k)...) => get(cells, k, 0.0) - get(energy_total, k, 0.0) for k in parents)
+  kept = filter(c -> !haskey(energy_split_products, first(first(c))), cells)
+  return filter(c -> abs(last(c)) > cell_tolerance, merge(kept, energy, rest))
+end
+
+"""Move a _PX margin or tax whose _PX use is below rounding to the buyer's energy products of the same parent,
+in proportion to their use. The split leaves such amounts where it books a buyer's whole parent use as energy."""
+function move_orphans(cells, use)
+  orphan(k) = first(k) in residual_product && abs(get(use, k, 0.0)) <= rounding
+  moved = Dict{Tuple,Float64}(k => v for (k, v) in cells if !orphan(k))
+  for (k, v) in cells
+    orphan(k) || continue
+    (px, u, year) = k
+    targets = [(q, u, year) for q in energy_split_products[energy_split_parent[px]] if q != px && abs(get(use, (q, u, year), 0.0)) > rounding]
+    @assert !isempty(targets) "No energy use of $u in $year to carry the $px amount $v"
+    weight = sum(abs(use[t]) for t in targets)
+    foreach(t -> moved[t] = get(moved, t, 0.0) + v * abs(use[t]) / weight, targets)
+  end
+  return moved
+end
+
+"""Write the input-output data with each parent in energy_split_products replaced by its energy products.
+Read the Eurostat input-output data and the files of the energy price data steps."""
+function refresh_energy_split_data!(dir = energy_split_data_dir)
+  eurostat(file, variable) = read_cells(joinpath(eurostat_input_output_data_dir, "input_output_$file.csv"), variable)
+  money = energy_rows("energy_money.csv")
+  layers = energy_rows("energy_margins_taxes.csv")
+  supply = split_parents(eurostat("supply", "qY_p_i"),
+    energy_cells(money[(money.side .== "supply") .& (money.origin .== :domestic), :], [:q, :who, :year]))
+  use = split_parents(eurostat("purchaser_use", "qPurchaserUse_p_u_o"),
+    energy_cells(money[money.side .== "use", :], [:q, :who, :origin, :year]))
+  @assert all(v >= -rounding for ((q, _, _), v) in supply if q in residual_product) "Energy supply exceeds its parent's supply"
+  @assert all(v >= -rounding for ((q, u, _, _), v) in use if q in residual_product && u != :INV) "Energy use exceeds its parent's use"
+  use_p_u = sum_by_key(use, k -> (k[1], k[2], k[4]))
+  layer(name) = energy_cells(layers[layers.layer .== name, :], [:q, :who, :year])
+  margins = move_orphans(split_parents(eurostat("margins", "qMarginBundle_p_u"), layer("margins")), use_p_u)
+  taxes = move_orphans(split_parents(eurostat("net_product_tax", "vntProduct_p_u"), layer("taxes")), use_p_u)
+  table(cells, cols) = sort!(DataFrame([NamedTuple{cols}((k..., v)) for (k, v) in cells]), collect(cols[1:end-1]))
+  purchaser_use = table(use, (:product, :use, :origin, :year, :value))
+  carried_margins = table(margins, (:product, :use, :year, :value))
+  net_product_taxes = table(taxes, (:product, :use, :year, :value))
+  totals(variable) = table(eurostat("aggregate_totals", variable), (:year, :value))
+  write_input_output_data!((;
+    supply = table(supply, (:product, :industry, :year, :value)),
+    purchaser_use,
+    carried_margins,
+    services = table(eurostat("margins", "qMarginService_s_u_o"), (:service, :use, :origin, :year, :value)),
+    net_product_taxes,
+    net_product_tax_totals = table(eurostat("net_product_tax", "vntProduct_u"), (:use, :year, :value)),
+    output = totals("vY"),
+    tourist_spend = totals("vCTourist"),
+    imports = totals("vM"),
+    exports = totals("vX"),
+    fixed_investment = fixed_investment_data(purchaser_use, carried_margins, net_product_taxes),
+  ), dir)
+  return nothing
+end
+
+
+
 end # module
+
+if abspath(PROGRAM_FILE) == abspath(@__FILE__)
+  InputOutputData.refresh_energy_split_data!()
+end

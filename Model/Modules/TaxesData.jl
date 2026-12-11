@@ -839,3 +839,27 @@ end # module
 if abspath(PROGRAM_FILE) == abspath(@__FILE__)
   TaxesData.refresh_taxes_data!()
 end
+
+# Temporary: product taxes from local files, without the Eurostat refresh.
+let T = TaxesData, data = TaxesData.product_tax_tables()
+  T.CSV.write(joinpath(T.production_data_dir, "product_taxes.csv"), vcat(
+    T.long_format(:vtProduct_p_u_o, data.gross_tax_origin_table, [:product, :use, :origin, :year]),
+    T.long_format(:vsProduct_p_u_o, data.gross_subsidy_origin_table, [:product, :use, :origin, :year]),
+    T.long_format(:vntProduct_p_u_o, data.net_origin_table, [:product, :use, :origin, :year]),
+    T.long_format(:vtProduct_p_u, data.gross_tax_table, [:product, :use, :year]),
+    T.long_format(:vsProduct_p_u, data.gross_subsidy_table, [:product, :use, :year]),
+    T.long_format(:vntProduct_p_u, data.net_table, [:product, :use, :year]),
+    T.long_format(:vntProduct_u, data.net_use_table, [:use, :year]),
+    T.long_format(:vtProduct, data.product_tax, [:year]),
+    T.long_format(:vsProduct, data.product_subsidy, [:year]),
+    T.long_format(:vtRoWProduct, data.row_product_tax, [:year]),
+    T.long_format(:vsRoWProduct, data.row_product_subsidy, [:year]),
+    T.long_format(:vsRoWProduction, data.row_production_subsidy, [:year]),
+  ))
+end
+
+# Temporary: investment has no energy, so B in the investment split becomes B_PX.
+let file = joinpath(TaxesData.production_data_dir, "production_investment_product_split.csv")
+  lines = replace.(readlines(file), r"^qI_p_k,\"B," => "qI_p_k,\"B_PX,")
+  write(file, join(lines, "\n") * "\n")
+end

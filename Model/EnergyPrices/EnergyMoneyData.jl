@@ -4,9 +4,9 @@
 # then meets each buyer's and seller's money and makes sales equal purchases for
 # each energy product and origin. Basic prices only; margins and taxes come later.
 
-include(joinpath(@__DIR__, "..", "..", "Settings.jl"))
-include(joinpath(@__DIR__, "..", "..", "DataUtils.jl"))
-include(joinpath(@__DIR__, "..", "Balancing.jl"))
+include(joinpath(@__DIR__, "..", "Settings.jl"))
+include(joinpath(@__DIR__, "..", "Functions", "DataUtils.jl"))
+include(joinpath(@__DIR__, "..", "Functions", "Balancing.jl"))
 
 module EnergyMoneyData
 
@@ -16,7 +16,7 @@ import ..Settings: first_data_year, calibration_year
 import ..DataUtils: read_cells
 import ..Balancing
 
-const data_dir = joinpath(@__DIR__, "..", "..", "data")
+const data_dir = joinpath(@__DIR__, "..", "..", "Data")
 const energy_prices_data_dir = joinpath(data_dir, "energy_prices")
 const origins = [:domestic, :import]
 const money_tolerance = 0.005  # mio EUR; the sources round to 0.01

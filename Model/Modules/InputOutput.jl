@@ -217,7 +217,7 @@ end
   qC_p[(p,t)=qPurchaserUse_p_u[:,:C,:]], "Household and non-profit consumption by product."
   qG_p[(p,t)=qPurchaserUse_p_u[:,:G,:]], "Government consumption by product."
   qI_p[(p,t)=qPurchaserUse_p_u[:,:K,:]], "Fixed investment by product."
-  qX_p[(p,t)=qPurchaserUse_p_u[:,:X,:]], "Direct exports by product."
+  qX_p[(p,t)=qPurchaserUse_p_u[:,:X,:]] :: ForecastConstant, "Direct exports by product."
 
   qC[t], "Household and non-profit consumption"
   qCTourist[t] :: ForecastConstant, "Consumption in the country by non-resident households"

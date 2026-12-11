@@ -9,7 +9,7 @@ using CSV
 using DataFrames
 import XLSX
 
-const energy_prices_data_dir = joinpath(@__DIR__, "..", "..", "data", "energy_prices")
+const energy_prices_data_dir = joinpath(@__DIR__, "..", "..", "Data", "energy_prices")
 const dst_file = joinpath(energy_prices_data_dir, "energy_and_emissions.xlsx")
 const dkk_per_eur = 7.45
 const min_pj = 0.05  # a type needs this much energy behind it for a price of its own
