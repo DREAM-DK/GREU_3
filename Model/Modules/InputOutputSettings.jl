@@ -11,7 +11,10 @@ const eurostat_input_output_data_dir = joinpath(@__DIR__, "..", "..", "Data", "i
 const energy_split_data_dir = joinpath(@__DIR__, "..", "..", "Data", "input_output_energy_split")
 const input_output_data_dir = isdir(energy_split_data_dir) ? energy_split_data_dir : eurostat_input_output_data_dir
 # Energy products that replace their parent product. _PX holds the rest of the parent.
-const energy_split_products = Dict(:B => [:B_P09, :B_P12, :B_P13, :B_PX])
+const energy_split_products = Dict(
+  :B => [:B_P09, :B_P12, :B_P13, :B_PX],
+  :C19 => [:C19_P11, :C19_P14, :C19_P15, :C19_P17, :C19_P18, :C19_P19, :C19_P20, :C19_P21, :C19_P24, :C19_PX],
+)
 const energy_split_parent = Dict(q => p for (p, qs) in energy_split_products for q in qs)
 const industry_resolution_dir = joinpath(@__DIR__, "..", "..", "Data", "industry_resolution")
 const industry_resolution_file = joinpath(industry_resolution_dir, "industry_resolution.csv")

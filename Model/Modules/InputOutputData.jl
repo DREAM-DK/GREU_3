@@ -545,6 +545,8 @@ end
 const energy_prices_data_dir = joinpath(@__DIR__, "..", "..", "Data", "energy_prices")
 # Parent of each product in the energy price files.
 const money_parent = Dict(:B05 => :B, :B06 => :B, :C19 => :C19, :D => :D)
+# Energy products that the data report for too few years. Their values stay in the rest (_PX).
+const energy_in_rest = Set([:C19_P16])
 # The Eurostat split of B rounds each part to 0.01 mio EUR, so a residual can be this far below zero.
 const rounding = 0.02
 const residual_product = Set(Symbol(p, "_PX") for p in keys(energy_split_products))
@@ -563,6 +565,7 @@ function energy_rows(file)
   df = CSV.read(joinpath(energy_prices_data_dir, file), DataFrame)
   df = df[[haskey(energy_split_products, money_parent[Symbol(p)]) for p in df.product], :]
   df.q = [Symbol(money_parent[Symbol(p)], "_", e) for (p, e) in zip(df.product, df.energy)]
+  df = df[.!in.(df.q, Ref(energy_in_rest)), :]
   @assert all(haskey.(Ref(energy_split_parent), df.q)) "energy_split_products lacks a product in $file"
   transform!(df, intersect(names(df), ["who", "origin"]) .=> ByRow(Symbol); renamecols = false)
   return df
