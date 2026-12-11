@@ -1,0 +1,90 @@
+# Calibrate selected modules, test them with zero shock, and export the baseline.
+# The static result supplies start values for the dynamic solve.
+using Revise
+using SquareModels
+include("Functions/sqm_patch.jl")
+include("Functions/Helper.jl")
+include("Reports/BaselineReport.jl")
+import GREU:
+  Settings,
+  Time,
+  model,
+  loaded_modules,
+  loaded_module_by_name,
+  assign_data!,
+  base_model
+import GREU.Log: @log_time
+import GREU.GrowthInflationAdjustment: adjust_growth_inflation!
+import GREU.Calibration:
+  residual_tolerances
+
+const output_dir = joinpath(@__DIR__, "..", "Output")
+
+# ==============================================================================
+# Data
+# ==============================================================================
+data = assign_data!(ModelDictionary(model))
+@log_time adjust_growth_inflation!(data)
+
+# ============================================================================
+# Model modules
+# ============================================================================
+model_modules = [loaded_module_by_name[name] for name in Settings.model_modules]
+
+# The full-horizon model tells calibration which variables are parameters.
+Time.T = Time.max_terminal_year
+base_blocks = [m.define_equations() for m in model_modules]
+base_block = sum(base_blocks)
+
+# ============================================================================
+# Static calibration
+# ============================================================================
+static_solution, static_calibrated_parameters = static_calibration(
+                      data,
+                      base_block
+                    )
+
+assert_residuals_small(static_solution; rtol=1e-4, residual_tolerances(static_solution, model_modules)...,
+  msg="Large residuals after static calibration")
+
+# ==============================================================================
+# Dynamic calibration
+# ==============================================================================
+previous_solution_path = joinpath(output_dir, "previous_baseline.parquet")
+previous_solution = (isfile(previous_solution_path) ? load(previous_solution_path, model) : nothing)
+
+# Default: one solve, starting from the static solution.
+baseline = @log_time "dynamic calibration" dynamic_calibration(
+  data, static_solution, static_calibrated_parameters; base_blocks)
+
+# Step by step, in stages of `step` years:
+# baseline = @log_time "dynamic calibration" dynamic_calibration(
+#   data, static_solution, static_calibrated_parameters; base_blocks, step=5)
+
+# Starting from the previous baseline:
+# baseline = @log_time "dynamic calibration" dynamic_calibration(
+#   data, static_solution, static_calibrated_parameters; base_blocks, previous_solution)
+
+assert_residuals_small(baseline; rtol=1e-4, residual_tolerances(baseline, model_modules)...,
+  msg="Large residuals after dynamic calibration")
+
+# ==============================================================================
+# Tests
+# ==============================================================================
+# Zero shock test: After calibration, solving the base model with no changes should give identical results
+Time.t1 = 2026
+zero_shock = solve(base_model(model_modules), baseline; run_test_constraints=false)
+assert_no_diff(baseline, zero_shock; atol=1e-5, msg="Zero shock test failed")
+
+# ==============================================================================
+# Export baseline
+# ==============================================================================
+mkpath(output_dir)
+unload(joinpath(output_dir, "baseline.parquet"), baseline)
+
+# ==============================================================================
+# Write baseline report
+# ==============================================================================
+isnothing(previous_solution) ?
+  BaselineReport.write_report("Baseline" => baseline) :
+  BaselineReport.write_report("Baseline" => baseline, "Previous baseline" => previous_solution)

@@ -1,0 +1,52 @@
+  // "F55252", # DREAM
+  // "14AFA6", # REFORM
+  // "FF9B4B", # SMILE
+  // "5CD272", # Grøn REFORM
+  // "42B4E0", # MAKRO
+  // "BCADDD", # Plum
+  // "005F97", # Dark blue
+  // "893070", # Maroon
+  // "46464C", # Dark gray
+  // "E6E6E8", # Light gray
+
+{
+  "folders": [
+    {
+      "path": "."
+    }
+  ],
+  "settings": {
+    "julia.environmentPath": "${workspaceFolder}",
+    "editor.tabSize": 2,
+    "editor.rulers": [
+      120
+    ],
+    "search.useIgnoreFiles": false,
+    "search.exclude": {
+      "Output/**": true,
+      "**/*.g00": true,
+      "**/*.gdx": true,
+      "**/*.parquet": true,
+      "**/*.xlsx": true,
+      "**/*.svg": true
+    },
+    "workbench.colorCustomizations": {
+      "titleBar.activeBackground": "#5CD272",
+      "titleBar.activeForeground": "#000000",
+      "titleBar.inactiveBackground": "#5CD272",
+      "titleBar.inactiveForeground": "#000000"
+    },
+    "julia.NumThreads": 8,
+    "julia.additionalArgs": [
+      "-O0",
+      "--gcthreads=8",
+      "--heap-size-hint=24G"
+    ]
+  },
+  "extensions": {
+    "recommendations": [
+      "julialang.language-julia",
+      "teabyii.ayu"
+    ]
+  }
+}

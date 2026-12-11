@@ -1,0 +1,72 @@
+# Static index definitions shared by SectorAccounts.jl and SectorAccountsData.jl
+module SectorAccountsSettings
+
+const sector_accounts_data_dir = joinpath(@__DIR__, "..", "..", "Data", "sector_accounts")
+
+# Eurostat dataset identifiers and units.
+const non_financial_transactions_dataset_code = "nasa_10_nf_tr"
+const non_financial_transactions_unit         = "CP_MEUR"
+const financial_transactions_dataset_code     = "nasa_10_f_tr"
+const financial_transactions_unit             = "MIO_EUR"
+const fin_other_changes_dataset_code  = "nasa_10_f_oc"
+const fin_other_changes_unit          = "MIO_EUR"
+const fin_revaluation_dataset_code    = "nasa_10_f_gl"
+const fin_revaluation_unit            = "MIO_EUR"
+const fin_bal_dataset_code            = "nasa_10_f_bs"
+const fin_bal_unit                    = "MIO_EUR"
+const cell_tolerance                  = 1e-6
+
+# ESA 2010 institutional sectors to download. S14 and S15 (NPISH) are merged
+# into a single Households aggregate.
+const raw_sectors = ["S11", "S12", "S13", "S14", "S15", "S2"]
+const sector_map  = Dict(
+  "S11" => "NonFinCorp",  # Non-financial corporations
+  "S12" => "FinCorp",     # Financial corporations
+  "S13" => "Gov",         # General government
+  "S14" => "Hh",          # Households
+  "S15" => "Hh",          # Non-profit institutions serving households (merged into Hh)
+  "S2"  => "RoW",         # Rest of the world
+)
+
+# Financial position (asset/liability side) codes as they appear in nasa_10_f_bs.
+const fin_bal_raw_finpos = ["ASS", "LIAB"]
+const finpos_map = Dict(
+  "ASS"  => "Assets",
+  "LIAB" => "Liab",
+)
+
+# All ESA transaction and balance codes requested from Eurostat.
+const non_financial_transaction_items = [
+  "B9", "B8G", "D9", "D91", "D92", "D99", "P1", "P2", "P5G", "NP", "B6G", "P3", "D8", "B5G", "D5",
+  "D6", "D61", "D62", "D63", "D7", "B2A3G", "B2G", "B3G", "D1", "D2", "D29", "D3", "D39", "D4",
+  "D41", "D42", "D43", "D44", "D45", "P6", "P7",
+]
+const fin_bal_na_items = ["F", "F1", "F11", "F2", "F3", "F4", "F5", "F51", "F52", "F6", "F7", "F8"]
+const fin_tr_na_items  = replace(fin_bal_na_items, "F" => "F_TR") # nasa_10_f_tr publishes the F aggregate as F_TR rather than F.
+
+# ---------------------------------------------------------------------------
+# Property income (vFinIncome_s_f): D.4 receipts (al=Assets) or payments (al=Liab)
+# split by instrument category.
+#
+# Instrument–income mapping (ESA 2010 convention):
+#   F.1/F.2/F.3/F.4/F.8  →  D.41 (interest)
+#   F.51                 →  D.42 (dividends) + D43 (reinvested earnings)
+#   F.52/F.6             →  D.44 (investment fund income)
+#   F.7                  →  no associated income flow
+# ---------------------------------------------------------------------------
+const equity_income_items = ["D42", "D43", "D44", "D45"]
+const debt_income_items = ["D41"]
+
+# ---------------------------------------------------------------------------
+# Financial positions (vFinPosition_s_f): balance-sheet stocks by instrument,
+# split into Debt and Equity.
+#
+# Monetary gold (F.11, a subset of F.1) is excluded from all instrument totals
+# because it has no domestic counterpart liability and distorts aggregates.
+#
+#   Equity ← F.5 + F.6 + F.7
+#   Debt   ← F − F.5 − F.6 − F.7 − F.11
+# ---------------------------------------------------------------------------
+const fin_bal_equity_na_items = ["F5", "F6", "F7"]
+
+end # module

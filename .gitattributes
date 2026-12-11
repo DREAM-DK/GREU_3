@@ -1,0 +1,13 @@
+# Normalize text files across Windows, Linux and macOS.
+* text=auto
+
+# Binary data and documents (stored directly in Git, not Git LFS).
+*.gdx binary
+*.parquet binary
+*.feather binary
+*.xlsx binary
+*.xls binary
+*.pdf binary
+*.png binary
+*.jpg binary
+*.jpeg binary
