@@ -2,7 +2,7 @@
 # Read them from the energy money table and name buyers, sellers and products as the model does.
 # Leave out money without PJ: the link follows only cells that carry energy.
 include(joinpath(@__DIR__, "..", "Settings.jl"))
-include(joinpath(@__DIR__, "..", "DataUtils.jl"))
+include(joinpath(@__DIR__, "..", "Functions", "DataUtils.jl"))
 include("InputOutputSettings.jl")
 include("EnergyBalanceSettings.jl")
 
@@ -12,13 +12,21 @@ using CSV
 using DataFrames
 import ..DataUtils: long_format, read_cells
 import ..EnergyBalanceSettings: energy_balance_data_dir, households
+import ..InputOutputSettings: product
 
-const energy_money_file = joinpath(@__DIR__, "..", "data", "energy_prices", "energy_money.csv")
+const energy_money_file = joinpath(@__DIR__, "..", "..", "Data", "energy_prices", "energy_money.csv")
 const energy_balance_file = joinpath(energy_balance_data_dir, "energy_balance.csv")
 const tolerance = 1e-9
 
-# The money product that holds each product of the energy key.
-const money_product = Dict("B05" => :B, "B06" => :B, "C19" => :C19, "D" => :D)
+# The parent money product of each product of the energy key.
+const money_parent = Dict("B05" => :B, "B06" => :B, "C19" => :C19, "D" => :D)
+
+"""The money product that holds an energy product: its own product when the model splits the parent,
+else the rest of the parent, else the parent itself."""
+function money_product(key_product, energy)
+  parent = money_parent[key_product]
+  return first(p for p in (Symbol(parent, "_", energy), Symbol(parent, "_PX"), parent) if p in product)
+end
 
 # Buyers and sellers that the energy account books under another name.
 const account = Dict(:C => households, :X => :rest_of_world, :INV => :inventories, :import => :rest_of_world)
@@ -28,7 +36,7 @@ function pj_cells(money, side)
   rows = money[money.side .== side, :]
   cells = DataFrame(
     energy = Symbol.(rows.energy),
-    product = [money_product[p] for p in rows.product],
+    product = money_product.(rows.product, rows.energy),
     who = side == "use" ? Symbol.(rows.who) : [get(account, Symbol(w), Symbol(w)) for w in rows.who],
     year = rows.year,
     value = rows.pj,
