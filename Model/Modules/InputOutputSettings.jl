@@ -10,6 +10,8 @@ const eurostat_input_output_data_dir = joinpath(@__DIR__, "..", "..", "Data", "i
 # Input-output data with split energy products. The model reads them when they exist.
 const energy_split_data_dir = joinpath(@__DIR__, "..", "..", "Data", "input_output_energy_split")
 const input_output_data_dir = isdir(energy_split_data_dir) ? energy_split_data_dir : eurostat_input_output_data_dir
+# The choice above is fixed when GREU compiles. Recompile when a data folder appears or goes.
+include_dependency(joinpath(@__DIR__, "..", "..", "Data"))
 # Energy products that replace their parent product. _PX holds the rest of the parent.
 const energy_split_products = Dict(
   :B => [:B_P09, :B_P12, :B_P13, :B_PX],
@@ -186,6 +188,11 @@ industries_in_sections(sections) = [i for i in source_industry if !isempty(indus
 # resolution this expands from G/H to all selected products wholly inside G/H.
 const margin_services = products_in_sections([:G, :H])
 @assert !isempty(margin_services) "The selected resolution must contain G/H margin-service products"
+
+# Energy goods lie wholly inside mining, refined petroleum, and electricity and gas.
+# Pruning keeps their cells, and production puts them in the energy leaf.
+const energy_goods = [p for p in product if product_members[p] ⊆ ("B", "C19", "D")]
+@assert !isempty(energy_goods) "The selected resolution must contain energy goods"
 
 const final_uses = [:C, :G, :X, :K, :INV]
 const origin = [:domestic, :import]
