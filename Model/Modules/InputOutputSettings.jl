@@ -10,6 +10,8 @@ const eurostat_input_output_data_dir = joinpath(@__DIR__, "..", "..", "Data", "i
 # Input-output data with split energy products. The model reads them when they exist.
 const energy_split_data_dir = joinpath(@__DIR__, "..", "..", "Data", "input_output_energy_split")
 const input_output_data_dir = isdir(energy_split_data_dir) ? energy_split_data_dir : eurostat_input_output_data_dir
+# The choice above is fixed when GREU compiles. Recompile when a data folder appears or goes.
+include_dependency(joinpath(@__DIR__, "..", "..", "Data"))
 # Energy products that replace their parent product. _PX holds the rest of the parent.
 const energy_split_products = Dict(
   :B => [:B_P09, :B_P12, :B_P13, :B_PX],
