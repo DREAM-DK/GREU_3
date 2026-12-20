@@ -150,7 +150,7 @@ function define_equations()
 
     qEmmxE_g_d[g=gas, d=[households], t=t1:T; (g,d) in not_fuel_g_d], qEmmxE_g_d[g,d,t] == uEmmxE_g_d[g,d,t]
 
-    # A part that an account does not have is zero.
+    # qEmm_g_d is the sum of qEmmE_g_d and qEmmxE_g_d.
     qEmm_g_d[g=gas, d=account, t=t1:T; (g,d) in emission_g_d], qEmm_g_d[g,d,t] == qEmmE_g_d[g,d,t] + qEmmxE_g_d[g,d,t]
 
     qEmmCO2e_d[d=account, t=t1:T], qEmmCO2e_d[d,t] == ∑(qEmm_g_d[g,d,t] for g in co2e_gas if (g,d) in emission_g_d)
@@ -168,8 +168,10 @@ function define_equations()
     qEmmInternationalAviation_g[g=co2e_gas, t=t1:T; g in aviation_g],
     qEmmInternationalAviation_g[g,t] == ∑(qEmmInternationalAviation_g_d[g,d,t] for d in account if (g,d) in aviation_g_d)
 
-    # The four totals, as in the GAMS model. The inventory leaves out fuel that residents buy abroad
-    # and adds fuel that non-residents buy in the country. An item that a gas does not have is zero.
+    # The four totals. GNA (green national accounts) counts the emissions of residents, also abroad.
+    # UNFCCC is the inventory reported to the UN and counts the emissions in the country. It leaves out
+    # fuel that residents buy abroad and adds fuel that non-residents buy in the country.
+    # LULUCF is land use, land-use change and forestry. The _LULUCF totals add these emissions.
     qEmmTot_g_b[g=co2e_gas, b=[:GNA], t=t1:T],
     qEmmTot_g_b[g,b,t] == ∑(qEmm_g_d[g,d,t] for d in account if (g,d) in emission_g_d)
 

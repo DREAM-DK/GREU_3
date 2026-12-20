@@ -634,6 +634,10 @@ function refresh_energy_split_data!(dir = energy_split_data_dir)
     exports = totals("vX"),
     fixed_investment = fixed_investment_data(purchaser_use, carried_margins, net_product_taxes),
   ), dir)
+  # The CO2 tax is a part of the net product taxes above.
+  co2_tax = energy_cells(layers[(layers.layer .== "taxes") .& (layers.component .== "co2_tax"), :], [:q, :who, :year])
+  CSV.write(joinpath(dir, "input_output_co2_tax.csv"),
+    long_format(:vtCO2_p_u, table(co2_tax, (:product, :use, :year, :value)), [:product, :use, :year]))
   return nothing
 end
 

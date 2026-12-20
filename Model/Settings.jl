@@ -63,6 +63,7 @@ const green_transition_modules = [
   :Emissions,
   :EnergyIOLink,
   :EnergyMarkets,
+  :Co2Tax,
   # :EnergyTechnology
 ]
 
@@ -72,7 +73,7 @@ const loaded_modules = [
   macro_accounting_modules...,
   macro_core_modules...,
   macro_rigidity_modules...,
-  green_transition_modules...,
+  # green_transition_modules...,
   # :EnergyTechnology
 ]
 
@@ -82,7 +83,7 @@ model_modules::Vector{Symbol} = [
   macro_accounting_modules...,
   macro_core_modules...,
   macro_rigidity_modules...,
-  green_transition_modules...,
+  # green_transition_modules...,
 ]
 
 # ============================================================================
