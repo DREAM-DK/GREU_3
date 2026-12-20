@@ -1,11 +1,9 @@
 # GREU 3.0
 
-# If you want to work with the GREU3-model including detailed energy and green transition you should do two things:
-# 1: Add the green transition modules to the model
-# - go to settings.jl and add the green transition modules in line 75 and 85
-# 2: Add detailed energy products to the model
+# To work with detailed energy products and the green transition modules:
+# - set split_energy_products = true in settings.jl. This also adds the green transition modules.
 # - run the code below to split the energy products
-#include(joinpath(@__DIR__, "Data", "SplitEnergyProducts.jl"))
+include(joinpath(@__DIR__, "Data", "SplitEnergyProducts.jl"))
 
 
 # Calibrate the model.
@@ -26,14 +24,7 @@ include("Model/Reports/PrintOutput.jl")
 # include("Model/Reports/ReportCompareSolutions.jl")
 include("Model/Reports/ReportEmissions.jl")
 
-let y = 2030, E = GREU.EnergyMarkets, IO = InputOutput
-  change(p, u) = round(100 * (scenario[IO.qPurchaserUse_p_u[p,u,y]] / baseline[IO.qPurchaserUse_p_u[p,u,y]] - 1); digits = 2)
-  for i in sort([i for (p,i) in E.energy_input_p_i if p == :B_P09]), p in sort([p for (p,j) in E.energy_input_p_i if j == i])
-    println(rpad("$i $p", 22), change(p, i), "%")
-  end
-  println(rpad("iD B_P09 (fixed share)", 22), change(:B_P09, :iD), "%")
-end
 
-
-
+# Explore the model variables.
 include("Model/Reports/VariableExplorer.jl")
+# Go into the terminal and press ctrl+c to exit the variable explorer.

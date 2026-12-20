@@ -2,6 +2,7 @@
 # Keep iB, iC19, iD, and iE37_39. Sum the other industries.
 # Read data/energy_balance/energy_balance.csv, so the EnergyBalance module need not be loaded.
 include(joinpath(@__DIR__, "..", "DataUtils.jl"))
+isdefined(@__MODULE__, :Settings) || include(joinpath(@__DIR__, "..", "Settings.jl"))
 include(joinpath(@__DIR__, "..", "modules", "InputOutputSettings.jl"))
 
 using DREAMMakieTheme: report_section, report_table, write_html_report

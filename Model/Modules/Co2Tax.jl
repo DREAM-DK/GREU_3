@@ -13,7 +13,7 @@ import ..EnergyIOLink: buyer_account, buyer_e_p_u, qEpj2qPurchaserUse_e_p_u
 import ..GrowthInflationAdjustment: GrowthAdjusted, InflationAdjusted
 import ..InputOutput: origin, product, product_tax_p_u_t, qPurchaserUse_p_u_o, use
 import ..InputOutputSettings: energy_split_data_dir
-import ..Settings: calibration_year, first_data_year
+import ..Settings: calibration_year, first_data_year, split_energy_products
 import ..Taxes: tProduct_p_u_o, vtProduct_p_u_o
 import ..model
 import ..Time: t, t1, T
@@ -22,6 +22,7 @@ import ..Tags: ForecastConstant, ForecastZero
 # ============================================================================
 # Read data
 # ============================================================================
+@assert split_energy_products "The CO2 tax needs split_energy_products = true in Settings.jl"
 const vtCO2_p_u_data = read_cells(joinpath(energy_split_data_dir, "input_output_co2_tax.csv"), "vtCO2_p_u")
 
 # ============================================================================

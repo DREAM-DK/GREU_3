@@ -5,13 +5,11 @@ module InputOutputSettings
 
 using CSV
 using DataFrames
+import ..Settings: split_energy_products
 
 const eurostat_input_output_data_dir = joinpath(@__DIR__, "..", "..", "Data", "input_output")
-# Input-output data with split energy products. The model reads them when they exist.
 const energy_split_data_dir = joinpath(@__DIR__, "..", "..", "Data", "input_output_energy_split")
-const input_output_data_dir = isdir(energy_split_data_dir) ? energy_split_data_dir : eurostat_input_output_data_dir
-# The choice above is fixed when GREU compiles. Recompile when a data folder appears or goes.
-include_dependency(joinpath(@__DIR__, "..", "..", "Data"))
+const input_output_data_dir = split_energy_products ? energy_split_data_dir : eurostat_input_output_data_dir
 # Energy products that replace their parent product. _PX holds the rest of the parent.
 const energy_split_products = Dict(
   :B => [:B_P09, :B_P12, :B_P13, :B_PX],
@@ -162,7 +160,7 @@ end
 
 const resolution = load_resolution()
 const resolution_product = [Symbol(string(x)) for x in resolution.product]
-const product = input_output_data_dir == energy_split_data_dir ?
+const product = split_energy_products ?
   [q for p in resolution_product for q in get(energy_split_products, p, [p])] : resolution_product
 const source_industry = [Symbol(string(x)) for x in resolution.industry]
 @assert length(resolution_product) == length(source_industry) "Products and industries must use the same common resolution"

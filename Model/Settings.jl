@@ -12,6 +12,10 @@ const base_year = 2019
 const calibration_year = 2019
 const terminal_year = 2075
 
+# Split the energy goods B, C19 and D into energy products.
+const split_energy_products = true
+# const split_energy_products = false
+
 # ============================================================================
 # Module groups
 # ============================================================================
@@ -73,7 +77,7 @@ const loaded_modules = [
   macro_accounting_modules...,
   macro_core_modules...,
   macro_rigidity_modules...,
-  # green_transition_modules...,
+  (split_energy_products ? green_transition_modules : Symbol[])...,
   # :EnergyTechnology
 ]
 
@@ -83,7 +87,7 @@ model_modules::Vector{Symbol} = [
   macro_accounting_modules...,
   macro_core_modules...,
   macro_rigidity_modules...,
-  # green_transition_modules...,
+  (split_energy_products ? green_transition_modules : Symbol[])...,
 ]
 
 # ============================================================================
