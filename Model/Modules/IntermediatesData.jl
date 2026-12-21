@@ -12,7 +12,7 @@ using CSV
 using DataFrames
 import ..DataUtils: long_format, read_cells, sum_by
 import ..InputOutputSettings: cell_tolerance, input_output_data_dir, product, source_industry
-import ..ProductionSettings: intermediate_type, production_data_dir, product_to_intermediate_type
+import ..ProductionSettings: intermediate_type, production_product_data_dir, product_to_intermediate_type
 import ..Settings: calibration_year
 
 const purchaser_use_file = joinpath(input_output_data_dir, "input_output_purchaser_use.csv")
@@ -35,7 +35,7 @@ function synthetic_intermediate_product_split(
   return split
 end
 
-function refresh_intermediates_data!(dir = production_data_dir)
+function refresh_intermediates_data!(dir = production_product_data_dir)
   mkpath(dir)
   split = synthetic_intermediate_product_split()
   split.year .= calibration_year

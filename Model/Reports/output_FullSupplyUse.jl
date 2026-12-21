@@ -3,8 +3,8 @@
 # The two sides have the same sum. Read the calibration-year cells. Do not solve or change them.
 
 include(joinpath(@__DIR__, "..", "DataUtils.jl"))
-include(joinpath(@__DIR__, "..", "modules", "InputOutputSettings.jl"))
 isdefined(@__MODULE__, :Settings) || include(joinpath(@__DIR__, "..", "Settings.jl"))
+include(joinpath(@__DIR__, "..", "modules", "InputOutputSettings.jl"))
 
 using DREAMMakieTheme: report_section, report_table, write_html_report
 using Printf: @sprintf

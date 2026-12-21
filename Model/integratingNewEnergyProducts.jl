@@ -27,9 +27,9 @@
 # Include both when the split covers a product in G or H.
 
 include(joinpath(@__DIR__, "DataUtils.jl"))
+isdefined(@__MODULE__, :Settings) || include(joinpath(@__DIR__, "Settings.jl"))
 include(joinpath(@__DIR__, "modules", "InputOutputSettings.jl"))
 include(joinpath(@__DIR__, "modules", "EnergyBalanceSettings.jl"))
-isdefined(@__MODULE__, :Settings) || include(joinpath(@__DIR__, "Settings.jl"))
 
 import JuMP
 import SquareModels: @block, @variables, ModelDictionary

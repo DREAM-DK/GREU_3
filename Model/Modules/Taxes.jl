@@ -39,7 +39,8 @@ import ..ProductionSettings:
   capital_type,
   intermediate_type,
   labor_type,
-  production_data_dir
+  production_data_dir,
+  production_product_data_dir
 import ..TaxesSettings:
   production_subsidy_input_map,
   production_tax_input_map
@@ -61,7 +62,7 @@ import ..Tags: ForecastConstant, ForecastZero
 # ============================================================================
 const production_gva_file = joinpath(production_data_dir, "production_gva.csv")
 const production_taxes_file = joinpath(production_data_dir, "production_taxes.csv")
-const product_taxes_file = joinpath(production_data_dir, "product_taxes.csv")
+const product_taxes_file = joinpath(production_product_data_dir, "product_taxes.csv")
 
 const vtProduction_c_i_data = read_cells(production_taxes_file, "vtProduction_c_i")
 const vsProduction_c_i_data = read_cells(production_taxes_file, "vsProduction_c_i")
