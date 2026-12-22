@@ -3,6 +3,8 @@
 # Show stored values in adjusted model units, without residuals (_J), labels, units, or derived series.
 # Download plotly.js once to the Julia depot; after that the explorer runs offline.
 # Run: julia --project=. Model/Reports/VariableExplorer.jl
+module VariableExplorer
+
 using DataFrames
 using Downloads
 using HTTP
@@ -22,8 +24,8 @@ isfile(plotly_file) || (mkpath(dirname(plotly_file)); Downloads.download(plotly_
 parquet_files() = sort(filter(endswith(".parquet"), readdir(output_dir)))
 
 """Rows of each variable in one parquet file in `Output/`, read on first use. Residuals (`_J`) are left out."""
-const solutions = Dict{String,Dict{String,SubDataFrame}}()
-solution(file) = get!(() -> variable_rows(joinpath(output_dir, file)), solutions, file)
+const variable_rows_cache = Dict{String,Dict{String,SubDataFrame}}()
+cached_variable_rows(file) = get!(() -> variable_rows(joinpath(output_dir, file)), variable_rows_cache, file)
 
 # `unload` writes the rows of each variable as one block, so block edges replace a slow groupby on strings.
 function variable_rows(path)
@@ -37,7 +39,7 @@ end
 
 """All variables in `files`, with the cell count from the first file that has the variable."""
 function variables(files)
-  by_file = solution.(files)
+  by_file = cached_variable_rows.(files)
   names = sort(unique(Iterators.flatten(keys.(by_file))); by=lowercase)
   return [(name, cells=nrow(something(get.(by_file, name, nothing)...))) for name in names]
 end
@@ -50,7 +52,7 @@ function split_year(indices)
 end
 
 """All cells of one variable in one file as `label => [(year, value), ...]`. A file without the variable has no cells."""
-series(file, name) = cells(get(solution(file), name, nothing))
+series(file, name) = cells(get(cached_variable_rows(file), name, nothing))
 cells(::Nothing) = Dict{String,Vector{Tuple{Union{Int,Nothing},Float64}}}()
 function cells(rows)
   points = cells(nothing)
@@ -249,3 +251,5 @@ url = "http://localhost:$port"
 run(Sys.iswindows() ? `cmd /c start $url` : Sys.isapple() ? `open $url` : `xdg-open $url`)
 println("The explorer is open at $url. It keeps running until you press Ctrl+C.")
 wait(server)
+
+end # module
