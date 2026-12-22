@@ -179,6 +179,28 @@ member_section(code::AbstractString) = Symbol(first(code))
 const product_sections = Dict(p => Set(member_section.(members)) for (p, members) in product_members)
 const industry_sections = Dict(i => Set(member_section.(members)) for (i, members) in industry_members)
 
+# NACE sections and their divisions.
+const nace_sections = Dict(
+  'A' => 1:3, 'B' => 5:9, 'C' => 10:33, 'D' => 35:35, 'E' => 36:39, 'F' => 41:43, 'G' => 45:47,
+  'H' => 49:53, 'I' => 55:56, 'J' => 58:63, 'K' => 64:66, 'L' => 68:68, 'M' => 69:75, 'N' => 77:82,
+  'O' => 84:84, 'P' => 85:85, 'Q' => 86:88, 'R' => 90:93, 'S' => 94:96, 'T' => 97:98, 'U' => 99:99,
+)
+
+"""Divisions of an industry member such as C10-12, C31_32, L68A or B."""
+function member_divisions(member)
+  numbers = [parse(Int, m.match) for m in eachmatch(r"\d+", member)]
+  return isempty(numbers) ? nace_sections[first(member)] : first(numbers):last(numbers)
+end
+
+"""Industry of a source code that starts with its NACE division, such as 10120 or 0600a. Nothing for other codes."""
+function industry_of_code(code)
+  division = tryparse(Int, first(string(code), 2))
+  isnothing(division) && return nothing
+  matches = [i for i in source_industry if any(division in member_divisions(m) for m in industry_members[i])]
+  @assert length(matches) == 1 "Code $code has NACE division $division, which matches the industries $matches"
+  return only(matches)
+end
+
 products_in_sections(sections) = [p for p in product if !isempty(product_sections[p]) && product_sections[p] ⊆ Set(Symbol(string(s)) for s in sections)]
 industries_in_sections(sections) = [i for i in source_industry if !isempty(industry_sections[i]) && industry_sections[i] ⊆ Set(Symbol(string(s)) for s in sections)]
 

@@ -10,10 +10,10 @@ import JuMP
 import ..DataUtils: read_cells
 import ..GrowthInflationAdjustment: GrowthAdjusted, InflationAdjusted
 import ..InputOutput: industry, qY_i, qM_p_i, follow_intermediate_split!
-import ..InputOutputSettings: cell_tolerance
-import ..ProductionSettings:
-  production_data_dir, production_product_data_dir, full_nesting, prune_nesting, product_to_intermediate_type
-import ..Settings: calibration_year
+import ..InputOutputSettings: cell_tolerance, industry_of_code, input_output_data_dir, product, source_industry
+import ..ProductionSettings: energy_type, intermediate_type, production_product_data_dir, product_to_intermediate_type
+import ..EnergyTechnologySettings: energy_technology_data_dir, linked_product
+import ..Settings: calibration_year, model_modules
 import ..model
 import ..Time: t, t1, T
 import ..Tags: ForecastConstant, ForecastZero, DynamicCalibration
@@ -46,7 +46,7 @@ const labor_l_i = Set(
 const intermediate_product_m_i = Set(
   (p, m, i) for (p, m, i, _) in keys(qM_p_m_i_data) if (p, i, calibration_year+1) in keys(qM_p_i)
 )
-@assert all(m == product_to_intermediate_type[p] for (p, m, _) in intermediate_product_m_i) "Refresh intermediate data for the current product groups"
+@assert all((m in energy_type) == (product_to_intermediate_type[p] == :energy) for (p, m, _) in intermediate_product_m_i) "Refresh intermediate data for the current product groups"
 const intermediate_m_i = Set((m, i) for (_, m, i) in intermediate_product_m_i)
 const factor_i = union(capital_k_i, labor_l_i, intermediate_m_i)
 const production_nesting = Dict(
