@@ -16,7 +16,7 @@ using DataFrames
 import XLSX
 import ..DataUtils: long_format, read_cells, sum_by
 import ..InputOutputSettings: cell_tolerance, industry_of_code, input_output_data_dir, product, source_industry
-import ..ProductionSettings: energy_type, intermediate_type, production_data_dir, product_to_intermediate_type
+import ..ProductionSettings: energy_type, intermediate_type, production_product_data_dir, product_to_intermediate_type
 import ..EnergyTechnologySettings: energy_technology_data_dir, linked_product
 import ..Settings: calibration_year, model_modules
 
