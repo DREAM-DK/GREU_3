@@ -120,7 +120,7 @@ function energy_technology_cells(split)
   return vcat(split, DataFrame(new_cells))
 end
 
-function refresh_intermediates_data!(dir = production_data_dir)
+function refresh_intermediates_data!(dir = production_product_data_dir)
   mkpath(dir)
   split = synthetic_intermediate_product_split()
   split.year .= calibration_year

@@ -10,7 +10,7 @@
 # and the supply table are not pruned.
 #
 # Margins and product taxes on intermediate use move with their purchaser-use cell.
-# Cells that share origin weights with margin services (G45-G47) are left untouched.
+# Cells that share origin weights with margin services (G45-G47), and cells of energy goods, are left untouched.
 #
 # Included inside module InputOutput, right after the data are read. Uses its settings:
 # cell_tolerance, max_pruned_cell_supply_share, max_pruned_cell_row_column_share,
@@ -166,13 +166,11 @@ end
 # Margin-service cells share origin weights with purchaser use of the same product and use.
 const _margin_service_p_u = Set((s, u) for ((s, u, _, _), v) in qMarginService_s_u_o_data if abs(v) > cell_tolerance)
 
-# Fuel products keep all their cells, so each fuel an industry buys stays in the model. Their _PX rests can be pruned.
-is_fuel(p) = haskey(energy_split_parent, p) && !endswith(string(p), "_PX")
-
 const unpruned_purchaser_use_p_u_o_data = copy(qPurchaserUse_p_u_o_data)
+# Physical energy follows the energy cells, so pruning leaves them as they are.
 const pruned_intermediate_use = prune_intermediate_use!(
   qPurchaserUse_p_u_o_data, vY_data[(calibration_year,)] + vM_data[(calibration_year,)],
-  k -> (k[1], k[2]) in _margin_service_p_u || is_fuel(k[1]),
+  k -> (k[1], k[2]) in _margin_service_p_u || k[1] in energy_goods,
 )
 
 const _unpruned_p_u = _sums(unpruned_purchaser_use_p_u_o_data, k -> (k[1], k[2], k[4]))

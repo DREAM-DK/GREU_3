@@ -10,9 +10,10 @@ import JuMP
 import ..DataUtils: read_cells
 import ..GrowthInflationAdjustment: GrowthAdjusted, InflationAdjusted
 import ..InputOutput: industry, qY_i, qM_p_i, follow_intermediate_split!
-import ..InputOutputSettings: cell_tolerance
-import ..ProductionSettings: energy_type, production_data_dir, full_nesting, prune_nesting, product_to_intermediate_type
-import ..Settings: calibration_year
+import ..InputOutputSettings: cell_tolerance, industry_of_code, input_output_data_dir, product, source_industry
+import ..ProductionSettings: energy_type, intermediate_type, production_product_data_dir, product_to_intermediate_type
+import ..EnergyTechnologySettings: energy_technology_data_dir, linked_product
+import ..Settings: calibration_year, model_modules
 import ..model
 import ..Time: t, t1, T
 import ..Tags: ForecastConstant, ForecastZero, DynamicCalibration
@@ -22,7 +23,7 @@ import ..Tags: ForecastConstant, ForecastZero, DynamicCalibration
 # ============================================================================
 const capital_file = joinpath(production_data_dir, "production_capital.csv")
 const labor_file = joinpath(production_data_dir, "production_labor.csv")
-const intermediate_product_split_file = joinpath(production_data_dir, "production_intermediate_product_split.csv")
+const intermediate_product_split_file = joinpath(production_product_data_dir, "production_intermediate_product_split.csv")
 const qK_k_i_data = read_cells(capital_file, "qK_k_i")
 const nL_l_i_data = read_cells(labor_file, "nL_l_i")
 const qM_p_m_i_data = read_cells(intermediate_product_split_file, "qM_p_m_i")

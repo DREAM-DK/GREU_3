@@ -4,8 +4,12 @@
 module ProductionSettings
 
 import ..InputOutputSettings: product, product_members
+import ..Settings: split_energy_products
 
 const production_data_dir = joinpath(@__DIR__, "..", "..", "Data", "production")
+# Production data by product follow the product list of the input-output data.
+const production_product_data_dir = split_energy_products ?
+  joinpath(@__DIR__, "..", "..", "Data", "production_energy_split") : production_data_dir
 
 # Capital enters production in the industry that owns the asset. The supply and
 # use tables show the product supplier, so capital stocks and flows need their

@@ -33,6 +33,13 @@ tables_file = "B_P09_tax_tables.html"
 shock_title = "Coal tax +0.3 per unit"
 extra_figures = [options -> "Labour productivity" => @plot(Labor.qL2nL; options...)]
 
+
+# ==============================================================================
+# Export scenario
+# ==============================================================================
+mkpath(output_dir)
+unload(joinpath(output_dir, "scenario.parquet"), scenario)
+
 # ==============================================================================
 # Write one HTML report for the solved scenario.
 # ==============================================================================

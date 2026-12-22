@@ -17,7 +17,8 @@ import ..InputOutput:
 import ..Production: pProd, qProd, qK_k_i_data, capital_k_i
 import ..ProductionSettings:
   capital_type,
-  production_data_dir
+  production_data_dir,
+  production_product_data_dir
 import ..model
 import ..Time: t, t1, T, tBase
 import ..Tags: DynamicCalibration, ForecastConstant, ForecastZero
@@ -26,7 +27,7 @@ import ..Tags: DynamicCalibration, ForecastConstant, ForecastZero
 # Read data
 # ============================================================================
 const capital_file = joinpath(production_data_dir, "production_capital.csv")
-const investment_product_split_file = joinpath(production_data_dir, "production_investment_product_split.csv")
+const investment_product_split_file = joinpath(production_product_data_dir, "production_investment_product_split.csv")
 const qI_k_i_data = read_cells(capital_file, "qI_k_i")
 const qI_p_k_data = read_cells(investment_product_split_file, "qI_p_k")
 const qI_k_data = read_cells(investment_product_split_file, "qI_k")

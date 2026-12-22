@@ -25,6 +25,7 @@ import ..ProductionSettings:
   flow_asset_to_capital_type,
   flow_unit,
   production_data_dir,
+  production_product_data_dir,
   stock_asset_to_capital_type,
   stock_deflator_unit,
   stock_unit
@@ -206,8 +207,8 @@ function investment_quantity_by_industry(investment, investment_product_split)
   return quantity
 end
 
-function refresh_capital_data!(dir = production_data_dir)
-  mkpath(dir)
+function refresh_capital_data!(dir = production_data_dir, product_dir = production_product_data_dir)
+  mkpath.([dir, product_dir])
   stock = rebase_to_calibration_prices(
     fetch_capital_table(capital_stock_dataset, stock_unit, stock_asset_to_capital_type, "capital_stock_current"),
     fetch_capital_table(capital_stock_dataset, stock_deflator_unit, stock_asset_to_capital_type, "capital_stock_previous_prices"),
@@ -235,7 +236,7 @@ function refresh_capital_data!(dir = production_data_dir)
   ))
   # Replace this synthetic table with direct country data when it exists.
   CSV.write(
-    joinpath(dir, "production_investment_product_split.csv"),
+    joinpath(product_dir, "production_investment_product_split.csv"),
     vcat(
       long_format(:qI_p_k, investment_product_split, [:product, :k, :year]),
       long_format(:qI_k, qI_k, [:k, :year]),
