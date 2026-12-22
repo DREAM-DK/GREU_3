@@ -106,6 +106,7 @@ const corporation_sector = [:FinCorp, :NonFinCorp]
 @assert all(>=(0), values(vtRoWProduct_data)) "RoW production and import tax receipts must be nonnegative"
 @assert all(>=(0), values(vsRoWProduct_data)) "RoW product subsidy payments must be nonnegative"
 @assert all(>=(0), values(vsRoWProduction_data)) "RoW production subsidy payments must be nonnegative"
+@assert all(isempty, values(production_subsidy_input_map)) "Factor taxes must hold no subsidies, so gross taxes by industry can sum them"
 
 # ============================================================================
 # Variables
@@ -124,16 +125,24 @@ const TaxesTag = Tag(:Taxes)
   uRoWProductionSubsidyPayer[t], "Share of production subsidies paid by RoW."
 end
 
-# Keep each pair with a nonzero value in any source year.
-@variables model :: (TaxesTag, GrowthAdjusted, InflationAdjusted, ForecastConstant) begin
+# Keep each class and industry pair with a nonzero value in any source year.
+@variables model :: (TaxesTag, GrowthAdjusted, InflationAdjusted) begin
   vtProduction_c_i[
     c=production_tax_class, i=industry, t=t;
     (c,i) in select_axes((key for (key, value) in vtProduction_c_i_data if !iszero(value)), 1, 2)
   ], "Production tax by class and industry."
+end
+
+@variables model :: (TaxesTag, GrowthAdjusted, InflationAdjusted, ForecastConstant) begin
   vsProduction_c_i[
     c=production_subsidy_class, i=industry, t=t;
     (c,i) in select_axes((key for (key, value) in vsProduction_c_i_data if !iszero(value)), 1, 2)
   ], "Production subsidy by class and industry."
+  vtProductionOther_i[i=industry, t=t], "Gross production taxes not assigned to a factor input."
+end
+
+@variables model :: (TaxesTag, ForecastConstant) begin
+  uProductionTax_c_i[(c,i,t)=vtProduction_c_i], "Share of a class in gross production taxes by industry."
 end
 
 @variables model :: (TaxesTag, GrowthAdjusted, InflationAdjusted) begin
@@ -148,7 +157,7 @@ end
   vntProduct_u[u=use, t=t], "Net taxes on products by use (D.21 less D.31)."
   vtProduct[t], "Gross taxes on products (D.21)."
   vsProduct[t], "Subsidies on products (D.31)."
-  vsProduction[t], "Subsidies on production implied by gross taxes and net factor-tax payments (D.39)."
+  vsProduction[t], "Other subsidies on production (D.39)."
   vtRoWProduct[t], "Taxes on products received by the rest of the world."
   vsRoWProduct[t], "Subsidies on products paid by the rest of the world."
   vsRoWProduction[t], "Subsidies on production paid by the rest of the world."
@@ -160,6 +169,8 @@ end
   vntL_l_i[(l,i,t)=ntL_l_i], "Production tax less subsidy on labor."
   vntM_m_i[(m,i,t)=ntM_m_i], "Production tax less subsidy on intermediate inputs."
   vntProduction_i[i=industry, t=t], "Other production taxes less subsidies by industry."
+  vtProduction_i[i=industry, t=t], "Other production taxes by industry (D.29)."
+  vsProduction_i[i=industry, t=t], "Other subsidies on production by industry (D.39)."
 end
 
 # ============================================================================
@@ -255,25 +266,7 @@ function define_equations()
     vsRoWProduct[t=t1:T],
     vsRoWProduct[t] == uRoWProductSubsidyPayer[t] * vsProduct[t]
 
-    # Production taxes and subsidies.
-    vsProduction[t=t1:T],
-    vsProduction[t] == vtProduction[t] - ∑(vntProduction_i[i,t] for i in industry)
-    vsRoWProduction[t=t1:T],
-    vsRoWProduction[t] == uRoWProductionSubsidyPayer[t] * vsProduction[t]
-    # Government indirect tax revenue is the government share of D.21 plus resident D.29.
-    vtIndirect[t=t1:T], vtIndirect[t] == vtProduct[t] - vtRoWProduct[t] + vtProduction[t]
-
-    # Production tax and subsidy inputs.
-    vsProduction_c[c=production_subsidy_class, t=t1:T],
-    vsProduction_c[c,t] == ∑(vsProduction_c_i[c,i,t] for i in industry)
-
-    @test_constraint("Production subsidies sum over classes"; atol=1.2, rtol=1e-8)
-    vsProduction[t=[t1]],
-    vsProduction[t] == ∑(vsProduction_c[c,t] for c in production_subsidy_class)
-
-    vtProduction[t=t1:T],
-    vtProduction[t] == ∑(vtProduction_c_i[c,i,t] for c in production_tax_class, i in industry)
-
+    # Production taxes by factor. Factor taxes hold no subsidies, so they are gross.
     vntK_k_i[k=capital_type, i=industry, t=t1:T],
     vntK_k_i[k,i,t] == ntK_k_i[k,i,t] * qK_k_i[k,i,t-1]/fq
 
@@ -281,11 +274,42 @@ function define_equations()
 
     vntM_m_i[m=intermediate_type, i=industry, t=t1:T], vntM_m_i[m,i,t] == ntM_m_i[m,i,t] * qM_m_i[m,i,t]
 
-    vntProduction_i[i=industry, t=t1:T],
-    vntProduction_i[i,t] == vntProductionOther_i[i,t]
+    # Production taxes and subsidies by industry. Gross taxes follow the factors and other taxes.
+    # Subsidies stay at their data, so a change in net taxes is a change in gross taxes.
+    vtProduction_i[i=industry, t=t1:T],
+    vtProduction_i[i,t] == vtProductionOther_i[i,t]
       + ∑(vntK_k_i[k,i,t] for k in capital_type)
       + ∑(vntL_l_i[l,i,t] for l in labor_type)
       + ∑(vntM_m_i[m,i,t] for m in intermediate_type)
+
+    vsProduction_i[i=industry, t=t1:T], vsProduction_i[i,t] == ∑(vsProduction_c_i[c,i,t] for c in production_subsidy_class)
+
+    vntProduction_i[i=industry, t=t1:T], vntProduction_i[i,t] == vtProduction_i[i,t] - vsProduction_i[i,t]
+    vntProductionOther_i[i=industry, t=t1:T], vntProductionOther_i[i,t] == vtProductionOther_i[i,t] - vsProduction_i[i,t]
+
+    # Each tax class is a fixed share of gross taxes by industry.
+    vtProduction_c_i[c=production_tax_class, i=industry, t=t1:T],
+    vtProduction_c_i[c,i,t] == uProductionTax_c_i[c,i,t] * vtProduction_i[i,t]
+
+    @test_constraint("Production tax classes sum to gross taxes by industry"; atol=1e-5, rtol=1e-8)
+    vtProduction_i[i=industry, t=t1:T], vtProduction_i[i,t] == ∑(vtProduction_c_i[c,i,t] for c in production_tax_class)
+
+    # Totals.
+    vtProduction[t=t1:T],
+    vtProduction[t] == ∑(vtProduction_c_i[c,i,t] for c in production_tax_class, i in industry)
+
+    vsProduction[t=t1:T], vsProduction[t] == ∑(vsProduction_i[i,t] for i in industry)
+
+    @test_constraint("Production taxes less subsidies sum over industries"; atol=1.2, rtol=1e-8)
+    vsProduction[t=t1:T], vsProduction[t] == vtProduction[t] - ∑(vntProduction_i[i,t] for i in industry)
+
+    vsProduction_c[c=production_subsidy_class, t=t1:T],
+    vsProduction_c[c,t] == ∑(vsProduction_c_i[c,i,t] for i in industry)
+
+    vsRoWProduction[t=t1:T],
+    vsRoWProduction[t] == uRoWProductionSubsidyPayer[t] * vsProduction[t]
+    # Government indirect tax revenue is the government share of D.21 plus resident D.29.
+    vtIndirect[t=t1:T], vtIndirect[t] == vtProduct[t] - vtRoWProduct[t] + vtProduction[t]
   end
 end
 
@@ -309,6 +333,10 @@ function define_calibration(base=define_equations())
     ntK_k_i[:,:,t1], vntK_k_i[:,:,t1]
     ntL_l_i[:,:,t1], vntL_l_i[:,:,t1]
     ntM_m_i[:,:,t1], vntM_m_i[:,:,t1]
+
+    # Subsidies are data, so net other taxes set gross other taxes.
+    vtProductionOther_i[:,t1], vntProductionOther_i[:,t1]
+    uProductionTax_c_i[:,:,t1], vtProduction_c_i[:,:,t1]
   end
 
   return block

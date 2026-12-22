@@ -88,7 +88,7 @@ end
 end
 
 @variables model :: (ProductionTag, GrowthAdjusted, InflationAdjusted) begin
-  vntProductionOther_i[i=industry, t=t] :: ForecastConstant, "Net production taxes not assigned to a factor input."
+  vntProductionOther_i[i=industry, t=t], "Net production taxes not assigned to a factor input. Taxes sets it from gross taxes and subsidies."
 end
 
 @variables model :: ProductionTag begin
