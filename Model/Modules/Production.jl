@@ -11,8 +11,7 @@ import ..DataUtils: read_cells
 import ..GrowthInflationAdjustment: GrowthAdjusted, InflationAdjusted
 import ..InputOutput: industry, qY_i, qM_p_i, follow_intermediate_split!
 import ..InputOutputSettings: cell_tolerance, industry_of_code, input_output_data_dir, product, source_industry
-import ..ProductionSettings: energy_type, intermediate_type, production_product_data_dir, product_to_intermediate_type
-import ..EnergyTechnologySettings: energy_technology_data_dir, linked_product
+import ..ProductionSettings: energy_type, production_data_dir, production_product_data_dir, full_nesting, prune_nesting, product_to_intermediate_type
 import ..Settings: calibration_year, model_modules
 import ..model
 import ..Time: t, t1, T
