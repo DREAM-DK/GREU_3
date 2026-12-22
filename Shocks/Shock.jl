@@ -23,9 +23,9 @@ baseline = load(joinpath(@__DIR__, "..", "Output", "baseline.parquet"), block.mo
 # Shock definition
 # ==============================================================================
 scenario = copy(baseline)
-coal_tax = [Taxes.tProduct_p_u_o[k...] for k in DataUtils.index_tuple.(keys(Taxes.tProduct_p_u_o)) if k[1] == :B_P09 && k[4] >= t1]
+coal_tax = [Taxes.tProduct_p_u_o[k...] for k in DataUtils.index_tuple.(keys(Taxes.tProduct_p_u_o)) if k[1] == :B_P09 && k[4] >= t1 && !isnothing(baseline[Taxes.tProduct_p_u_o[k...]])]
 scenario[coal_tax] .+= 0.3
-@log_time solve!(block, scenario; start_values=baseline, run_test_constraints=false)
+@log_time solve!(block, scenario; start_values=baseline, run_test_constraints=false, replace_nothing=1.0)
 
 # Report settings
 report_file = "B_P09_tax_report.html"
@@ -52,3 +52,4 @@ ShockTables.write_tables(
     shock_title,
     year=2050
 )
+

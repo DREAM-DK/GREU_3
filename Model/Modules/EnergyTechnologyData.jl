@@ -25,11 +25,13 @@ import ..EnergyTechnologySettings:
   minimum_capital_cost,
   source_electricity,
   electricity_price_fallback,
-  money_unit
+  energy_price_proxy,
+  money_unit,
+  minimum_potential,
+  minimum_service_demand
 import ..DataUtils: long_format
 
 const model_years = calibration_year:terminal_year
-const included = Set(included_service_users)
 
 """Lowercase a source name and join its words with _, such as "Natural gas incl. biongas" to natural_gas_incl_biongas."""
 label(x) = strip(replace(lowercase(string(x)), r"[^a-z0-9]+" => "_"), '_')
@@ -55,6 +57,12 @@ function read_source_table(name)
   end
 end
 
+# Included service users, without those whose demand stays negligible.
+const included = let df = read_source_table("qES")
+  large = Set((row.d, row.es) for row in eachrow(df) if row.value >= minimum_service_demand)
+  Set(u for u in included_service_users if u in large)
+end
+
 """Energy service demand by service and user, in PJ."""
 function service_demand()
   df = @chain read_source_table("qES") begin
@@ -73,6 +81,10 @@ function technology_potentials()
   end
   shares = @by(df, [:service, :user, :year], :total = sum(:value))
   @assert all(isapprox.(shares.total, 1; atol = 1e-9)) "Source potentials must sum to one by service user and year"
+  # Leave out technologies whose potential stays negligible, and scale the rest to sum to one.
+  transform!(groupby(df, [:technology, :service, :user]), :value => maximum => :largest)
+  df = df[df.largest .>= minimum_potential, :]
+  transform!(groupby(df, [:service, :user, :year]), :value => (v -> v ./ sum(v)) => :value)
   return df[:, [:technology, :service, :user, :year, :value]]
 end
 
@@ -105,24 +117,37 @@ end
 # Prices
 # ============================================================================
 
-"""Price of each energy input of a service user. Electricity takes the fallback price
-where the source has none for that user."""
+"""Price of each energy input of a service user, from the first of these that the source has: the price
+for the service user; for electricity, the fallback user's price; the price of the energy's proxy; the
+user's average price of the energy in its other services; the average price of the energy in the service
+over all users."""
 function service_prices(prices, inputs)
   needed = unique(vcat(
     inputs[:, [:service, :user, :source_energy]],
     unique(DataFrame(service = inputs.service, user = inputs.user, source_energy = source_electricity)),
   ))
   source = @rtransform(prices, :service = label(:es), :user = "i" * :d, :source_energy = :e)
-  fallback_service, fallback_industry = electricity_price_fallback
-  fallback = @rsubset(prices, :es == fallback_service && :d == fallback_industry && :e == source_electricity)
-  @assert nrow(fallback) > 0 "The electricity price fallback needs a price in the source"
+  fallback_service, fallback_user = label(electricity_price_fallback[1]), "i" * electricity_price_fallback[2]
+  @assert any((source.service .== fallback_service) .& (source.user .== fallback_user) .& (source.source_energy .== source_electricity)) "The electricity price fallback needs a price in the source"
+  average(rows) = @by(rows, :year, :value = sum(:value) / length(:value))
+
+  function series(service, user, energy)
+    same = source[source.source_energy .== energy, :]
+    own = same[(same.service .== service) .& (same.user .== user), :]
+    nrow(own) > 0 && return own
+    energy == source_electricity && return same[(same.service .== fallback_service) .& (same.user .== fallback_user), :]
+    haskey(energy_price_proxy, energy) && return series(service, user, energy_price_proxy[energy])
+    in_user = same[same.user .== user, :]
+    nrow(in_user) > 0 && return average(in_user)
+    in_service = same[same.service .== service, :]
+    @assert nrow(in_service) > 0 "No price for $energy in $service, $user, in the user's other services or in other users of the service"
+    return average(in_service)
+  end
 
   rows = DataFrame()
   for need in eachrow(needed)
-    own = source[(source.service .== need.service) .& (source.user .== need.user) .& (source.source_energy .== need.source_energy), :]
-    series = nrow(own) > 0 ? own : need.source_energy == source_electricity ? fallback : own
-    @assert nrow(series) > 0 "No price for $(need.source_energy) in $(need.service), $(need.user)"
-    extended = extend_years(DataFrame(year = series.year, value = series.value, key = 1), [:key])
+    s = series(need.service, need.user, need.source_energy)
+    extended = extend_years(DataFrame(year = s.year, value = s.value, key = 1), [:key])
     append!(rows, DataFrame(
       service = need.service, user = need.user, source_energy = need.source_energy,
       energy = label(need.source_energy), year = extended.year, value = extended.value,

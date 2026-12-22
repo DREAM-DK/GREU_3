@@ -93,10 +93,10 @@ model_modules::Vector{Symbol} = [
 # CONOPT4 through GAMS. Importing GAMS activates the SquareModels GAMS extension.
 import GAMS
 gams_system_dir() = dirname(something(Sys.which("gams"), "C:/GAMS/54/gams.exe"))
-function square_model(model=SquareModels.square_model(; gamsdir=gams_system_dir()))
+function square_model(model=SquareModels.square_model(; gamsdir=gams_system_dir(), rtnwma=1e-6))
   GAMS.check_system_dir(JuMP.get_optimizer_attribute(model, "sysdir"))
   JuMP.set_optimizer_attribute(model, "workdir", mktempdir())
-  JuMP.set_time_limit_sec(model, 5 * 60)
+  JuMP.set_time_limit_sec(model, 30 * 60)
   return model
 end
 

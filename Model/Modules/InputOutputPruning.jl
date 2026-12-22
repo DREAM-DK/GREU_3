@@ -166,10 +166,13 @@ end
 # Margin-service cells share origin weights with purchaser use of the same product and use.
 const _margin_service_p_u = Set((s, u) for ((s, u, _, _), v) in qMarginService_s_u_o_data if abs(v) > cell_tolerance)
 
+# Fuel products keep all their cells, so each fuel an industry buys stays in the model. Their _PX rests can be pruned.
+is_fuel(p) = haskey(energy_split_parent, p) && !endswith(string(p), "_PX")
+
 const unpruned_purchaser_use_p_u_o_data = copy(qPurchaserUse_p_u_o_data)
 const pruned_intermediate_use = prune_intermediate_use!(
   qPurchaserUse_p_u_o_data, vY_data[(calibration_year,)] + vM_data[(calibration_year,)],
-  k -> (k[1], k[2]) in _margin_service_p_u,
+  k -> (k[1], k[2]) in _margin_service_p_u || is_fuel(k[1]),
 )
 
 const _unpruned_p_u = _sums(unpruned_purchaser_use_p_u_o_data, k -> (k[1], k[2], k[4]))
@@ -211,11 +214,13 @@ function follow_product_taxes!(vt_p_u_o, vs_p_u_o, vt_p_u, vs_p_u, vnt_p_u)
   return nothing
 end
 
-"""Set the product split of intermediate input to pruned purchaser use."""
+"""Scale the split of intermediate input by type to pruned purchaser use. Each product keeps its shares across types."""
 function follow_intermediate_split!(qM_p_m_i, qM_m_i)
   isempty(pruned_intermediate_use) && return nothing
-  for (p, m, i, y) in keys(qM_p_m_i)
-    qM_p_m_i[(p, m, i, y)] = get(qM_p_i_data, (p, i, y), 0.0)
+  product_totals = _sums(qM_p_m_i, k -> (k[1], k[3], k[4]))
+  for k in collect(keys(qM_p_m_i))
+    total = product_totals[(k[1], k[3], k[4])]
+    qM_p_m_i[k] = total == 0 ? 0.0 : qM_p_m_i[k] / total * get(qM_p_i_data, (k[1], k[3], k[4]), 0.0)
   end
   totals = _sums(qM_p_m_i, k -> (k[2], k[3], k[4]))
   for k in keys(qM_m_i)

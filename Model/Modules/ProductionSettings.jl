@@ -1,5 +1,5 @@
 # Define production factors, nests, and source settings.
-# Put energy and materials in separate intermediate-input leaves.
+# Put energy by purpose and materials in separate intermediate-input leaves.
 # Keep equations and country data in their own modules.
 module ProductionSettings
 
@@ -43,17 +43,24 @@ const capital_type = sort(unique(values(flow_asset_to_capital_type)))
 @assert Set(capital_type) == Set(values(stock_asset_to_capital_type)) "Stock and flow assets must use the same capital types"
 
 const labor_type = [:labor]
-const intermediate_type = [:energy, :materials]
+# Energy input by purpose, as in the energy accounts. energy_other holds energy without purpose data.
+const energy_type = [:heating, :transport, :process_normal, :process_special, :in_ets, :energy_other]
+const intermediate_type = [energy_type; :materials]
+# Products are energy or materials. The rest of mining (B_PX: quarrying, ores and mining services) is materials.
 const product_to_intermediate_type = Dict(
   p => (p != :B_PX && product_members[p] ⊆ ("B", "C19", "D") ? :energy : :materials) for p in product
 )
 
 const full_nesting = Dict(
+  :energy => (children = energy_type, elasticity = 0.1),
   :KE => (children = [:equipment, :energy], elasticity = 0.7),
   :KEL => (children = [:KE, :labor], elasticity = 0.7),
   :KELB => (children = [:KEL, :structures], elasticity = 0.7),
   :KELBM => (children = [:KELB, :materials], elasticity = 0.7),
 )
+
+# Nests that stay with a single child, so qProd[:energy] is always an industry's energy input.
+const kept_nests = Set([:energy])
 
 # ============================================================================
 # Nest pruning
@@ -63,7 +70,8 @@ const full_nesting = Dict(
 
 Drop leaves outside the retained factor set, drop nests that lose every child, and
 collapse a nest holding a single surviving child into that child. Always keep
-the outermost nest, because the model needs exactly one top node per industry.
+the outermost nest, because the model needs exactly one top node per industry,
+and the nests in kept_nests.
 """
 function prune_nesting(nests, live_leaf::Set{Symbol})
   parent_of = Dict(c => n for (n, spec) in nests for c in spec.children)
@@ -76,7 +84,7 @@ function prune_nesting(nests, live_leaf::Set{Symbol})
     kept = [c for c in (resolve(c) for c in nests[n].children) if !isnothing(c)]
     return resolved[n] =
       isempty(kept) ? nothing :
-      (length(kept) == 1 && n != top) ? only(kept) : n
+      (length(kept) == 1 && n != top && !(n in kept_nests)) ? only(kept) : n
   end
   for n in keys(nests)
     resolve(n)

@@ -6,7 +6,7 @@ import GREU.FixedBasePriceAggregates: qGDP, pGDP
 import GREU.Capital: qK_k_i
 import GREU.Labor: qL_l_i, vW
 import GREU.Intermediates: qM_m_i
-import GREU.Production: labor_l_i
+import GREU.Production: labor_l_i, qProd
 
 export write_tables
 
@@ -157,7 +157,7 @@ function write_tables(path::AbstractString, baseline, scenario; shock_title, yea
     for i in sort(collect(industry); by=string)
         variables = (
             pY_i[i,:], qY_i[i,:], qK_k_i[:equipment,i,:],
-            qM_m_i[:energy,i,:], nothing, qK_k_i[:structures,i,:],
+            qProd[:energy,i,:], nothing, qK_k_i[:structures,i,:],
             qM_m_i[:materials,i,:]
         )
         values = [j == 5 ? labour_deviation(baseline, scenario, i, year) :
