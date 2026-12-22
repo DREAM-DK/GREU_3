@@ -87,3 +87,34 @@ unload(joinpath(output_dir, "baseline.parquet"), baseline)
 isnothing(previous_solution) ?
   BaselineReport.write_report("Baseline" => baseline) :
   BaselineReport.write_report("Baseline" => baseline, "Previous baseline" => previous_solution)
+
+
+using SquareModels, Statistics
+let
+  files = [joinpath(r, f) for (r, _, fs) in walkdir("Data") for f in fs]
+  file(name) = only(filter(endswith(name), files))
+  read(f, v) = (d = read_sparse_array(file(f); variable=v); Dict(k => d[k...] for k in eachindex(d)))
+  uTC = read("energy_technology_technologies.csv", "uTC_l_es_d")
+  uTI = read("energy_technology_technologies.csv", "uTI_l_es_d")
+  r   = read("energy_technology_technologies.csv", "rTDiscount_l_es_d")
+  n   = read("energy_technology_technologies.csv", "nTLife_l_es_d")
+  t1  = minimum(last(k) for k in keys(read("energy_technology_services.csv", "qES_es_d")))
+  annuity(r, n) = (1 - (1/(1+r))^n) / (1 - 1/(1+r))
+  rows = []
+  for (key, life) in n
+    path = Dict(last(k) => v for (k, v) in uTC if k[1:end-1] == key)
+    isempty(path) && continue
+    years = sort(collect(keys(path)))
+    c(y) = path[min(max(y, first(years)), last(years))]
+    rate, life = r[key], Int(life)
+    A = annuity(rate, life)
+    inv = get(uTI, (key..., t1), 0.0)
+    start = inv / A + c(t1)
+    model = (inv + sum(c(t1 + k) / (1 + rate)^k for k in 0:life-1)) / A
+    push!(rows, (key, length(years), extrema(values(path)), (start - model) / model))
+  end
+  diffs = abs.(last.(rows))
+  println("t1 = $t1, technologies = $(length(rows)), uTC years per technology = $(extrema(getindex.(rows, 2)))")
+  println("Gap |start - model| / model: median $(round(median(diffs), sigdigits=2)), max $(round(maximum(diffs), sigdigits=2)), above 1%: $(count(>(0.01), diffs))")
+  foreach(println, first(sort(rows, by = x -> -abs(last(x))), 10))
+end 

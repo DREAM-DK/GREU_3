@@ -479,7 +479,6 @@ qM_p_m_i,"D_P27,heating,iC16,2019",2.4828546774795917
 qM_p_m_i,"C19_P17,in_ets,iC16,2019",0.36366796539923785
 qM_p_m_i,"C19_P18,in_ets,iC16,2019",0.5521231705353757
 qM_p_m_i,"C19_P19,in_ets,iC16,2019",0.5702088874930071
-qM_p_m_i,"D_P26,in_ets,iC16,2019",0.0
 qM_p_m_i,"A01,materials,iC16,2019",0.61
 qM_p_m_i,"A02,materials,iC16,2019",76.12
 qM_p_m_i,"B_PX,materials,iC16,2019",0.48
@@ -546,7 +545,6 @@ qM_p_m_i,"D_P26,process_special,iC16,2019",0.025763671706604145
 qM_p_m_i,"C19_P14,transport,iC16,2019",0.1389172661394616
 qM_p_m_i,"C19_P17,transport,iC16,2019",1.5275394970999574
 qM_p_m_i,"C19_P24,transport,iC16,2019",0.16804903510934038
-qM_p_m_i,"D_P26,transport,iC16,2019",0.0
 qM_p_m_i,"C19_P14,energy_other,iC17,2019",0.07071981927191513
 qM_p_m_i,"C19_P17,energy_other,iC17,2019",0.4165451485733587
 qM_p_m_i,"C19_P18,energy_other,iC17,2019",0.8972321133252119
