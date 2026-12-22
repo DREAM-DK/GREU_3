@@ -11,13 +11,13 @@ const energy_technology_data_dir = joinpath(@__DIR__, "..", "..", "Data", "energ
 # Service users to include, as source user codes. Each gets all purposes; missing or tiny ones are dropped.
 const included_users = haskey(ENV, "GREU_USERS") ? String.(split(ENV["GREU_USERS"], ",")) : [
   "10120", "10010", "10020", "10030", "10040",                     # food
-  "20000", "21000", "23001", "23002", #"16000",                    # manufacturing
-  #"13150", "25000",                                               # manufacturing, several CGE industries
+  "20000", "21000", "23001", "23002", "16000",                     # manufacturing
+  "13150", "25000",                                                # manufacturing, several CGE industries
   "01011", "01012", "01020", "01031", "01032", "01051", "01052",   # agriculture
   "01061", "01062", "01070", "01080", "02000", "03000",            # agriculture, forestry, fishing
   "36000", "37000", "38391", "38392", "38393", "38394", "38395",   # water, sewage and waste
   "41430", "45000", "46000", "47000",                              # construction, trade
-  "68203", # "71000", "64000"                                      # finance, real estate, services
+  "64000", "68203", "71000"                                        # finance, real estate, services
 ]
 const service_purposes = ["process_normal", "in_ETS", "heating", "transport", "process_special"]
 const included_service_users = [(d, es) for d in included_users for es in service_purposes]
