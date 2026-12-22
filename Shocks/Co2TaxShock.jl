@@ -24,9 +24,19 @@ taxed_p_u = [(p,u) for (p,u) in co2_tax_p_u
   if u in industry && u ∉ transport_industry && isdisjoint(co2_tax_energy[(p,u)], transport_fuel)]
 
 # tCO2_p_u is mio. EUR per kt, in base-year prices: 0.1 is 100 EUR per tonne.
-scenario = copy(baseline)
-scenario[[tCO2_p_u[p,u,t] for (p,u) in taxed_p_u for t in t1:T]] .+= 0.1
-@log_time solve!(block, scenario; start_values=baseline, run_test_constraints=false)
+taxed = [tCO2_p_u[p,u,t] for (p,u) in taxed_p_u for t in t1:T]
+steps = 5
+step_file(step) = joinpath(@__DIR__, "..", "Output", "co2_tax_step$step.parquet")
+run_steps = haskey(ENV, "CO2_STEP") ? [parse(Int, ENV["CO2_STEP"])] : collect(1:steps)
+scenario = first(run_steps) == 1 ? copy(baseline) : load(step_file(first(run_steps) - 1), block.model)
+for step in run_steps
+  scenario[taxed] .= baseline[taxed] .+ 0.1 * step / steps
+  @log_time solve!(block, scenario; start_values=copy(scenario), run_test_constraints=false,
+    presolve_diagnostics=(step == 1))
+  unload(step_file(step), scenario)
+  GC.gc()
+end
+last(run_steps) < steps && exit()  # Steps before the last stop here; the last one writes the result and report.
 
 unload(joinpath(@__DIR__, "..", "Output", "co2_tax_scenario.parquet"), scenario)
 
