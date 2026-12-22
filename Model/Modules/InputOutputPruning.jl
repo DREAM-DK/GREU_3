@@ -212,11 +212,13 @@ function follow_product_taxes!(vt_p_u_o, vs_p_u_o, vt_p_u, vs_p_u, vnt_p_u)
   return nothing
 end
 
-"""Set the product split of intermediate input to pruned purchaser use."""
+"""Scale the split of intermediate input by type to pruned purchaser use. Each product keeps its shares across types."""
 function follow_intermediate_split!(qM_p_m_i, qM_m_i)
   isempty(pruned_intermediate_use) && return nothing
-  for (p, m, i, y) in keys(qM_p_m_i)
-    qM_p_m_i[(p, m, i, y)] = get(qM_p_i_data, (p, i, y), 0.0)
+  product_totals = _sums(qM_p_m_i, k -> (k[1], k[3], k[4]))
+  for k in collect(keys(qM_p_m_i))
+    total = product_totals[(k[1], k[3], k[4])]
+    qM_p_m_i[k] = total == 0 ? 0.0 : qM_p_m_i[k] / total * get(qM_p_i_data, (k[1], k[3], k[4]), 0.0)
   end
   totals = _sums(qM_p_m_i, k -> (k[2], k[3], k[4]))
   for k in keys(qM_m_i)

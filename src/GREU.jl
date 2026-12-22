@@ -10,6 +10,7 @@ include(joinpath(@__DIR__, "..", "Model", "Model.jl"))
 include(joinpath(@__DIR__, "..", "Model", "Functions", "Calibration.jl"))
 
 function __init__()
+  patch_square_models!()
   Settings.square_model(model)
   return nothing
 end

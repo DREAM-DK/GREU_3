@@ -16,7 +16,6 @@
     }
   ],
   "settings": {
-    "julia.environmentPath": "${workspaceFolder}",
     "editor.tabSize": 2,
     "editor.rulers": [
       120
