@@ -12,10 +12,7 @@ import ..InputOutput: industry, vINV, vY_i
 import ..Intermediates: vM_i
 import ..Labor: nL_l_i, vWages_i
 import ..model
-import ..Taxes:
-  production_subsidy_class,
-  vntProduction_i,
-  vsProduction_c_i
+import ..Taxes: vntProduction_i, vsProduction_i
 import ..ProductionSettings: capital_type, labor_type
 import ..SectorAccounts:
   sector,
@@ -148,10 +145,7 @@ function define_equations()
       ∑(rIndustrySector_s_i[s,i,t] * vntProduction_i[i,t] for i in industry)
 
     vsProduction_s[s=sector, t=t1:T],
-    vsProduction_s[s,t] == ∑(
-      rIndustrySector_s_i[s,i,t] * vsProduction_c_i[c,i,t]
-      for c in production_subsidy_class, i in industry
-    )
+    vsProduction_s[s,t] == ∑(rIndustrySector_s_i[s,i,t] * vsProduction_i[i,t] for i in industry)
 
     vtProduction_s[s=sector, t=t1:T],
     vtProduction_s[s,t] == vntProduction_s[s,t] + vsProduction_s[s,t]

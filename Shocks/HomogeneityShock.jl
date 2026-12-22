@@ -2,10 +2,11 @@
 # To create another experiment, copy this file and change the marked settings
 # and shock definition below.
 using SquareModels
-import GREU: Settings, Time, loaded_module_by_name, base_model, Exports, Labor, PhillipsCurve, Production, SectorAccounts
+import GREU: Settings, Time, loaded_module_by_name, base_model, Exports, Labor, PhillipsCurve, Production, SectorAccounts, Taxes
 import GREU.Labor: ntL_l_i
 import GREU.Exports: qXMarket_p, qCTouristMarket
-import GREU.Production: aProd, qFixedCost_i, vntProductionOther_i
+import GREU.Production: aProd, qFixedCost_i
+import GREU.Taxes: vsProduction_c_i, vtProductionOther_i
 import GREU.SectorAccounts: vSocialContributions, vSocialBenefits, vNetPensionSaving, vOtherTransfers, vNonProducedAssetAcquisitions
 import GREU.Time: T
 import GREU.Log: @log_time
@@ -37,7 +38,8 @@ scenario[SectorAccounts.vSocialBenefits[[:FinCorp], t1:T]] .*= 1.01
 scenario[SectorAccounts.vNetPensionSaving[t1:T]] .*= 1.01
 scenario[SectorAccounts.vOtherTransfers[[:FinCorp, :NonFinCorp, :RoW], t1:T]] .*= 1.01
 scenario[SectorAccounts.vNonProducedAssetAcquisitions[[:FinCorp, :NonFinCorp, :RoW], t1:T]] .*= 1.01
-scenario[Production.vntProductionOther_i[:, t1:T]] .*= 1.01
+scenario[Taxes.vtProductionOther_i[:, t1:T]] .*= 1.01
+scenario[Taxes.vsProduction_c_i[:, :, t1:T]] .*= 1.01
 scenario[Exports.qXMarket_p[:, t1:T]] .*= 1.01
 scenario[Exports.qCTouristMarket[t1:T]] .*= 1.01
 
