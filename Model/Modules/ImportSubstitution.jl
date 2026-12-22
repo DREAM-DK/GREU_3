@@ -54,8 +54,8 @@ end
 function define_equations()
   return @block model begin
     rOriginShare[(p,u,o,t) in keys(uImport_p_u_o); t in t1:T],
-    qPurchaserUse_p_u_o[p,u,o,t] * pPurchaserUse_p_u_o[p,u,o,t]^eImport_p[p] ==
-      uImport_p_u_o[p,u,o,t] * qPurchaserUse_p_u[p,u,t] * pPurchaserUse_p_u[p,u,t]^eImport_p[p]
+    rOriginShare[p,u,o,t] * pPurchaserUse_p_u_o[p,u,o,t]^eImport_p[p] ==
+      uImport_p_u_o[p,u,o,t] * pPurchaserUse_p_u[p,u,t]^eImport_p[p]
   end
 end
 

@@ -401,6 +401,7 @@ qM_p_m_i,"C19_P17,in_ets,iC13_15,2019",0.00013684505497699737
 qM_p_m_i,"C19_P18,in_ets,iC13_15,2019",0.0007173232604341141
 qM_p_m_i,"C19_P19,in_ets,iC13_15,2019",0.00017511769360271267
 qM_p_m_i,"D_P13,in_ets,iC13_15,2019",0.15502325003730924
+qM_p_m_i,"D_P26,in_ets,iC13_15,2019",0.0
 qM_p_m_i,"A01,materials,iC13_15,2019",5.57
 qM_p_m_i,"A02,materials,iC13_15,2019",0.35
 qM_p_m_i,"B_PX,materials,iC13_15,2019",0.2
@@ -469,6 +470,7 @@ qM_p_m_i,"D_P26,process_special,iC13_15,2019",0.014630798671034532
 qM_p_m_i,"C19_P14,transport,iC13_15,2019",0.09616587160679016
 qM_p_m_i,"C19_P17,transport,iC13_15,2019",0.6136821474227998
 qM_p_m_i,"C19_P24,transport,iC13_15,2019",0.0782557642542591
+qM_p_m_i,"D_P26,transport,iC13_15,2019",0.0
 qM_p_m_i,"C19_P20,energy_other,iC16,2019",0.012064474585457107
 qM_p_m_i,"C19_P21,energy_other,iC16,2019",0.02683340723376748
 qM_p_m_i,"C19_PX,energy_other,iC16,2019",0.0061185939044605675
@@ -479,6 +481,7 @@ qM_p_m_i,"D_P27,heating,iC16,2019",2.4828546774795917
 qM_p_m_i,"C19_P17,in_ets,iC16,2019",0.36366796539923785
 qM_p_m_i,"C19_P18,in_ets,iC16,2019",0.5521231705353756
 qM_p_m_i,"C19_P19,in_ets,iC16,2019",0.5702088874930071
+qM_p_m_i,"D_P26,in_ets,iC16,2019",0.0
 qM_p_m_i,"A01,materials,iC16,2019",0.61
 qM_p_m_i,"A02,materials,iC16,2019",76.12
 qM_p_m_i,"B_PX,materials,iC16,2019",0.48
@@ -545,6 +548,7 @@ qM_p_m_i,"D_P26,process_special,iC16,2019",0.025763671706604145
 qM_p_m_i,"C19_P14,transport,iC16,2019",0.13891726613946154
 qM_p_m_i,"C19_P17,transport,iC16,2019",1.5275394970999574
 qM_p_m_i,"C19_P24,transport,iC16,2019",0.16804903510934033
+qM_p_m_i,"D_P26,transport,iC16,2019",0.0
 qM_p_m_i,"C19_P14,energy_other,iC17,2019",0.07071981927191515
 qM_p_m_i,"C19_P17,energy_other,iC17,2019",0.4165451485733588
 qM_p_m_i,"C19_P18,energy_other,iC17,2019",0.8972321133252119
@@ -1159,6 +1163,7 @@ qM_p_m_i,"C19_P18,in_ets,iC25,2019",0.0176379089459193
 qM_p_m_i,"C19_P19,in_ets,iC25,2019",0.0007500380740939945
 qM_p_m_i,"D_P10,in_ets,iC25,2019",0.0004009512312883827
 qM_p_m_i,"D_P13,in_ets,iC25,2019",3.83225641244127
+qM_p_m_i,"D_P26,in_ets,iC25,2019",0.0
 qM_p_m_i,"A01,materials,iC25,2019",1.21
 qM_p_m_i,"A02,materials,iC25,2019",3.7800000000000002
 qM_p_m_i,"B_PX,materials,iC25,2019",7.9
@@ -1230,6 +1235,7 @@ qM_p_m_i,"D_P26,process_special,iC25,2019",0.05774768113908276
 qM_p_m_i,"C19_P14,transport,iC25,2019",0.5829222901151137
 qM_p_m_i,"C19_P17,transport,iC25,2019",8.860126095191713
 qM_p_m_i,"C19_P24,transport,iC25,2019",1.033524369235283
+qM_p_m_i,"D_P26,transport,iC25,2019",0.0
 qM_p_m_i,"C19_P14,energy_other,iC26,2019",0.17452455522265597
 qM_p_m_i,"C19_P17,energy_other,iC26,2019",0.8629480946477692
 qM_p_m_i,"C19_P18,energy_other,iC26,2019",0.11442061430613454
@@ -2962,6 +2968,7 @@ qM_p_m_i,"D_P27,process_normal,iK64,2019",9.186616945845866
 qM_p_m_i,"C19_P14,transport,iK64,2019",0.7704948853104114
 qM_p_m_i,"C19_P17,transport,iK64,2019",4.008647913289671
 qM_p_m_i,"C19_P24,transport,iK64,2019",0.3513625944183075
+qM_p_m_i,"D_P26,transport,iK64,2019",0.0
 qM_p_m_i,"C19_P14,energy_other,iK65,2019",0.07843806960804814
 qM_p_m_i,"C19_P17,energy_other,iK65,2019",0.5070191581523756
 qM_p_m_i,"C19_P18,energy_other,iK65,2019",0.1420375530456373
@@ -3233,6 +3240,7 @@ qM_p_m_i,"D_P13,heating,iM71,2019",3.3796661551961895
 qM_p_m_i,"D_P26,heating,iM71,2019",17.57298155990896
 qM_p_m_i,"C19_P17,in_ets,iM71,2019",0.005226464320451787
 qM_p_m_i,"D_P13,in_ets,iM71,2019",0.07341343918088886
+qM_p_m_i,"D_P26,in_ets,iM71,2019",0.0
 qM_p_m_i,"A01,materials,iM71,2019",0.55
 qM_p_m_i,"A03,materials,iM71,2019",0.05
 qM_p_m_i,"C10_12,materials,iM71,2019",2.6799999999999997
@@ -3294,6 +3302,7 @@ qM_p_m_i,"D_P27,process_normal,iM71,2019",20.799823837172646
 qM_p_m_i,"C19_P14,transport,iM71,2019",0.5734407657429315
 qM_p_m_i,"C19_P17,transport,iM71,2019",5.961186706489267
 qM_p_m_i,"C19_P24,transport,iM71,2019",0.44882230085259334
+qM_p_m_i,"D_P26,transport,iM71,2019",0.0
 qM_p_m_i,"C19_P14,energy_other,iM72,2019",0.05021818189991166
 qM_p_m_i,"C19_P17,energy_other,iM72,2019",0.6577185948040556
 qM_p_m_i,"C19_P18,energy_other,iM72,2019",0.08868131099126556
