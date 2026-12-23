@@ -11,18 +11,19 @@ include("Model/Calibrate.jl")
 import GREU
 
 # Run a shock.
-include("Shocks/Shock.jl")
+# include("Shocks/Shock.jl")
 # include("Shocks/HomogeneityShock.jl")
 
 # CO2 tax +100 EUR per tonne on industries' energy use other than transport.
+shock_name = "co2_tax_withAbatement"  # Prefix for the output files.
 include("Shocks/Co2TaxShock.jl")
 
 
 # Additional reports.
-include("Model/Reports/PrintOutput.jl")
+# include("Model/Reports/PrintOutput.jl")
 # include("Model/Reports/ReportGDPDecomposition.jl")
 # include("Model/Reports/ReportCompareSolutions.jl")
-include("Model/Reports/ReportEmissions.jl")
+# include("Model/Reports/ReportEmissions.jl")
 
 
 # Explore the model variables.

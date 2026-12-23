@@ -79,7 +79,6 @@ const loaded_modules = [
   macro_core_modules...,
   macro_rigidity_modules...,
   (split_energy_products ? green_transition_modules : Symbol[])...,
-  # :EnergyTechnology
 ]
 
 # Model modules also add equations to the base model and calibration.
